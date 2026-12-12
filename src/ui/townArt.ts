@@ -213,6 +213,10 @@ function plank(g: G, x: number, y: number, w: number, dim: number) {
   // kurungan sokongan kecil di bawah
   rect(g, INK, x + 2, y + 5, 2, 2); rect(g, INK, x + w - 4, y + 5, 2, 2);
 }
+/** Papan kayu (arena PvP), warna ikut mod masa. */
+export function drawPlank(g: G, x: number, y: number, w: number, mood: Mood) {
+  plank(g, x, y, w, mood === "night" ? 0.62 : mood === "dusk" ? 0.85 : 1);
+}
 const glassWater = (m: Mood) => (m === "night" ? "#3B6FA8" : "#6EC1F0");
 
 /** Air pancut beranimasi (koordinat dunia; ox = -kamera). */

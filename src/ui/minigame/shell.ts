@@ -28,6 +28,8 @@ export function createShell(o: {
   title: string; counterIcon: string; hint: string; onQuit: () => void; keepLandscape?: boolean;
   /** Lagu semasa main, dan lagu selepas tutup (lalai: training → rumah). */
   track?: MusicName; after?: MusicName;
+  /** Zum dunia: [sisi pendek sasaran, sisi pendek minimum] (lalai: scene mini-game). */
+  fit?: [number, number?];
 }): Shell {
   void setOrientation("landscape"); // mini-game = 16:9
   music(o.track ?? "train");
@@ -47,7 +49,7 @@ export function createShell(o: {
       h("div", { class: "bar exp time" }, timeFill)),
     banner, h("div", { class: "spacer" }), hint, controls);
   app().append(root);
-  const world = fitWorldCanvas(cv, g, app(), SCENE_W);
+  const world = fitWorldCanvas(cv, g, app(), o.fit?.[0] ?? SCENE_W, o.fit?.[1]);
   return {
     root, cv, g, size: world.size, timeFill, counter, banner, hint, controls,
     toWorld(cx, cy) {

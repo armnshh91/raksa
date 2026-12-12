@@ -82,7 +82,8 @@ export function attachTown(server, { q, userByToken, chatEnabled = () => true, p
         } else if (m.t === "chat") onChat(me, m.text);
         else if (m.t === "report") await onReport(me, String(m.id ?? ""));
         else if (m.t === "pvp_in") pvp?.input(me, m);
-        else if (m.t === "pvp_create") await pvp?.create(me);
+        else if (m.t === "pvp_create") await pvp?.create(me, m.mode === "2v2" ? "2v2" : "1v1");
+        else if (m.t === "pvp_team") pvp?.team(me);
         else if (m.t === "pvp_join") await pvp?.join(me, m.code);
         else if (m.t === "pvp_cancel") pvp?.cancel(me);
         else if (m.t === "pvp_invite") onInvite(me, String(m.id ?? ""));

@@ -5,7 +5,8 @@ import type { TextKey } from "../i18n";
 import { t } from "../i18n";
 import { app, h } from "./dom";
 import { iconSvg } from "./icons";
-import { pickOpponent, playBattle } from "./minigame/battle";
+import { pickOpponent } from "./minigame/battle";
+import { playArena } from "./minigame/arena";
 import { playFight } from "./minigame/fight";
 import { playRun } from "./minigame/run";
 import { drawObstacle } from "./scene";
@@ -126,6 +127,6 @@ export async function startBattle(o: { pet: PetState; hour: number; award: (won:
   const pet = devStandIn(o.pet);
   const foe = await chooseOpponent(pet);
   if (!foe) return false;
-  const res = await playBattle({ pet, hour: o.hour, award: o.award, opponent: foe });
+  const res = await playArena({ pet, hour: o.hour, award: o.award, opponent: foe });
   return res !== null;
 }

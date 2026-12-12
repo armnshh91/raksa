@@ -11,7 +11,9 @@ import { music, sfx } from "./sound";
 import { soundButton } from "./soundButton";
 import { drawSprite, fitWorldCanvas, loadImage, pixelCanvas } from "./sprites";
 import { buildBackdrop, buildStatic, drawFountain, drawLampGlow, moodAt, PARALLAX, type Mood } from "./townArt";
-import { playBattle, toSpec, type RemoteBattle } from "./minigame/battle";
+import { toSpec } from "./minigame/battle";
+import { virtualKeyboard } from "./keyboard";
+import { playArena, type RemoteArena } from "./minigame/arena";
 
 interface Avatar {
   id: string; name: string; user: string; species: string; level: number;
@@ -22,7 +24,7 @@ type Pub = { id: string; name: string; user: string; species: string; level: num
 
 const CHAT = TOWN.chat;
 const KNOWN_ERR = new Set(["chat_age", "chat_rate", "chat_fast", "chat_empty", "no_pet", "chat_closed", "suspended", "admin_no_play",
-  "pvp_busy", "pvp_bad_code", "pvp_self", "pvp_slow"]);
+  "pvp_busy", "pvp_bad_code", "pvp_self", "pvp_slow", "pvp_full", "pvp_team_full"]);
 
 export interface TownOptions {
   onExit: () => void;
@@ -162,8 +164,16 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         break;
       case "kicked": toast(t("town.kicked")); chanEl.textContent = "solo"; break;
       // ---------- PvP ----------
-      case "pvp_room": setRoom(m.code); sfx("select"); if (pendingInvite) { send({ t: "pvp_invite", id: pendingInvite }); pendingInvite = ""; } else pvpPanel(); break;
-      case "pvp_cancelled": setRoom(null); break;
+      case "pvp_room": setRoom(m.code, m.mode); sfx("select"); if (pendingInvite) { send({ t: "pvp_invite", id: pendingInvite }); pendingInvite = ""; } else pvpPanel(); break;
+      case "pvp_lobby": {
+        const first = room !== m.code;
+        lobby = m as unknown as Lobby;
+        setRoom(m.code, m.mode);
+        if (first) { sfx("select"); pvpPanel(); }
+        else if (root.querySelector(".pvp-panel")) pvpPanel();
+        break;
+      }
+      case "pvp_cancelled": setRoom(null); if (m.by === "host") { addLog(null, t("pvp.roomClosed")); toast(t("pvp.roomClosed")); } break;
       case "pvp_expired": setRoom(null); addLog(null, t("pvp.expired")); break;
       case "pvp_invite": {
         const a = avatars.get(m.id);
@@ -202,12 +212,19 @@ export function enterTown(pet: PetState, opts: TownOptions) {
 
   // ---------- Chat & had umur ----------
   const chatting = () => !chatForm.hidden;
+  // Phone: papan kekunci sendiri (papan kekunci sistem menutup skrin landskap)
+  const kb = virtualKeyboard(input, { mode: "text", onEnter: () => chatForm.requestSubmit(), onClose: () => closeChat(), enterLabel: t("town.send") });
+  root.append(kb.el);
   const openChat = () => {
     if (!myId) { toast(t("town.offline")); return; }
     if (!chatOk) return ageGate();
-    chatForm.hidden = false; input.focus();
+    chatForm.hidden = false;
+    if (kb.on) {
+      kb.show(); root.classList.add("kb-open");
+      root.style.setProperty("--kbh", `${kb.el.offsetHeight}px`);
+    } else input.focus();
   };
-  const closeChat = () => { chatForm.hidden = true; input.blur(); };
+  const closeChat = () => { chatForm.hidden = true; input.blur(); kb.hide(); root.classList.remove("kb-open"); };
   chatForm.onsubmit = (e) => {
     e.preventDefault();
     const text = input.value.trim();
@@ -281,15 +298,17 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     }
   });
 
-  // ---------- PvP 1v1 dengan kod ----------
-  let room: string | null = null, pendingInvite = "", battling = false;
+  // ---------- PvP 1v1 / 2v2 dengan kod ----------
+  type Lobby = { code: string; mode: "1v1" | "2v2"; host: string; players: { id: string; name: string; user: string; team: 0 | 1 }[] };
+  let room: string | null = null, roomMode: "1v1" | "2v2" = "1v1", lobby: Lobby | null = null, pendingInvite = "", battling = false;
   let pvpListener: ((m: any) => void) | null = null;
   const roomChip = h("button", { type: "button", class: "chip pvp-chip", hidden: true, onclick: () => pvpPanel() });
   chanEl.after(roomChip);
-  function setRoom(code: string | null) {
-    room = code;
+  function setRoom(code: string | null, mode: "1v1" | "2v2" = "1v1") {
+    room = code; roomMode = mode;
+    if (!code) lobby = null;
     roomChip.hidden = !code;
-    roomChip.textContent = code ? `⚔ ${code}` : "";
+    roomChip.textContent = code ? `⚔ ${mode === "2v2" ? "2v2 " : ""}${code}` : "";
     bPvp.classList.toggle("ready", !!code);
     if (!code) root.querySelector(".pvp-panel")?.closest(".overlay")?.remove();
   }
@@ -302,27 +321,43 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   function invite(a: Avatar) {
     if (!canFight()) return;
     if (room) send({ t: "pvp_invite", id: a.id });
-    else { pendingInvite = a.id; send({ t: "pvp_create" }); }
+    else { pendingInvite = a.id; send({ t: "pvp_create", mode: "1v1" }); }
   }
-  /** Panel PvP: cipta bilik (dapat kod) atau masuk kod kawan. */
+  /** Panel PvP: cipta bilik 1v1/2v2 (dapat kod), lobi pasukan, atau masuk kod kawan. */
   function pvpPanel(prefill = "") {
-    root.querySelector(".pvp-panel")?.closest(".overlay")?.remove();
+    const was = root.querySelector(".pvp-panel")?.closest(".overlay");
+    was?.remove();
     closeChat();
     const close = h("button", { class: "btn" }, t("common.close"));
     const card = h("div", { class: "card stack pvp-panel" });
     const ov = h("div", { class: "overlay" }, card);
     close.onclick = () => ov.remove();
     if (room) {
-      const cancel = h("button", { class: "btn danger" }, t("pvp.cancel"));
-      cancel.onclick = () => { send({ t: "pvp_cancel" }); ov.remove(); };
-      card.append(h("h2", {}, t("pvp.roomTitle")), h("p", { class: "small" }, t("pvp.giveCode")),
-        h("div", { class: "pvp-code", "aria-label": room }, ...[...room].map((d) => h("b", {}, d))),
-        h("p", { class: "small muted pvp-wait" }, t("pvp.waiting")), h("p", { class: "small muted" }, t("pvp.tapToInvite")),
-        h("div", { class: "row" }, cancel, close));
+      const host = !lobby || lobby.host === myId;
+      const leave = h("button", { class: "btn danger" }, host ? t("pvp.cancel") : t("pvp.leave"));
+      leave.onclick = () => { send({ t: "pvp_cancel" }); ov.remove(); };
+      card.append(h("h2", {}, roomMode === "2v2" ? t("pvp.roomTitle2") : t("pvp.roomTitle")),
+        h("p", { class: "small" }, roomMode === "2v2" ? t("pvp.giveCode2") : t("pvp.giveCode")),
+        h("div", { class: "pvp-code", "aria-label": room }, ...[...room].map((d) => h("b", {}, d))));
+      if (roomMode === "2v2" && lobby) {
+        const team = (n: 0 | 1) => {
+          const ps = lobby!.players.filter((p) => p.team === n);
+          return h("div", { class: `pvp-team t${n}` }, h("strong", {}, n === 0 ? t("pvp.teamA") : t("pvp.teamB")),
+            ...ps.map((p) => h("p", { class: p.id === myId ? "me" : "" }, h("b", {}, p.name), " ", h("span", { class: "muted" }, p.id === myId ? t("town.you") : p.user))),
+            ...Array.from({ length: 2 - ps.length }, () => h("p", { class: "muted" }, t("pvp.empty"))));
+        };
+        const sw = h("button", { class: "btn" }, t("pvp.switch"));
+        sw.onclick = () => { sfx("tap"); send({ t: "pvp_team" }); };
+        card.append(h("div", { class: "pvp-teams" }, team(0), team(1)),
+          h("p", { class: "small muted pvp-wait" }, t("pvp.waiting2", { n: lobby.players.length })), sw);
+      } else card.append(h("p", { class: "small muted pvp-wait" }, t("pvp.waiting")));
+      card.append(h("p", { class: "small muted" }, t("pvp.tapToInvite")), h("div", { class: "row" }, leave, close));
     } else {
       const code = h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 4, placeholder: "0000", autocomplete: "off", value: prefill, class: "pvp-input", "aria-label": t("pvp.codeLabel") });
       const join = h("button", { type: "submit", class: "btn primary" }, t("pvp.join"));
       const form = h("form", { class: "row" }, code, join);
+      const pad = virtualKeyboard(code, { mode: "digits", onEnter: () => form.requestSubmit() });
+      pad.show();
       form.onsubmit = (e) => {
         e.preventDefault();
         const v = code.value.replace(/\D/g, "");
@@ -331,31 +366,37 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         send({ t: "pvp_join", code: v }); ov.remove();
       };
       code.addEventListener("input", () => { code.value = code.value.replace(/\D/g, "").slice(0, 4); });
-      const create = h("button", { class: "btn primary" }, t("pvp.create"));
-      create.onclick = () => { if (canFight()) send({ t: "pvp_create" }); ov.remove(); };
-      card.append(h("h2", {}, t("pvp.title")), h("p", { class: "small" }, t("pvp.intro")), create,
-        h("p", { class: "small muted" }, t("pvp.orJoin")), form, close);
-      setTimeout(() => (prefill ? join : code).focus(), 50);
+      const create = (mode: "1v1" | "2v2") => {
+        const b = h("button", { class: "btn primary" }, mode === "2v2" ? t("pvp.create2") : t("pvp.create"));
+        b.onclick = () => { if (canFight()) send({ t: "pvp_create", mode }); ov.remove(); };
+        return b;
+      };
+      card.classList.add("wide");
+      card.append(h("div", { class: "pvp-cols" },
+        h("div", { class: "stack" }, h("h2", {}, t("pvp.title")), h("p", { class: "small" }, t("pvp.intro")),
+          h("div", { class: "row" }, create("1v1"), create("2v2")), close),
+        h("div", { class: "stack" }, h("p", { class: "small muted" }, t("pvp.orJoin")), form, pad.el)));
+      if (!was && !pad.on) setTimeout(() => (prefill ? join : code).focus(), 50);
     }
     root.append(ov);
   }
   bPvp.addEventListener("click", () => { sfx("tap"); pvpPanel(); });
 
-  async function startPvp(m: { side: 0 | 1; fighters: { species: string; level: number; name: string; user: string }[] }) {
+  async function startPvp(m: { me: number; mode: "1v1" | "2v2"; fighters: { species: string; level: number; name: string; user: string; team: 0 | 1 }[] }) {
     setRoom(null);
     root.querySelectorAll(".overlay").forEach((o) => o.remove());
     closeChat();
     battling = true;
     st.left = st.right = false;
-    const mine = m.fighters[m.side], foe = m.fighters[1 - m.side];
-    const remote: RemoteBattle = {
-      mySide: m.side, self: toSpec(mine.species, mine.level), myName: mine.name, foeName: foe.name,
+    const remote: RemoteArena = {
+      me: m.me, mode: m.mode,
+      fighters: m.fighters.map((f) => ({ spec: toSpec(f.species, f.level), name: f.name, user: f.user, team: f.team })),
       send: (inp) => send({ t: "pvp_in", ...inp }),
       quit: () => send({ t: "pvp_cancel" }),
       listen: (fn) => (pvpListener = fn),
     };
     try {
-      await playBattle({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.battle.award, opponent: toSpec(foe.species, foe.level), remote });
+      await playArena({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.battle.award, remote });
     } finally {
       pvpListener = null;
       battling = false;

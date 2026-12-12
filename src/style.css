@@ -346,3 +346,49 @@ html[data-orient="landscape"] .town-controls .mg-btn span { font-size: 9px; }
 /* Game: tiada zoom (double-tap / pinch). Butang game dikawal pointerdown sepenuhnya. */
 html, body, #app { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 .mg-btn, .town-controls button, .runner canvas, .town canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* ---- PvP arena 1v1/2v2 ---- */
+.battle-bars .team-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.battle-bars.duo .fighter-bar { padding: 2px 6px; }
+.battle-bars.duo .fighter-bar strong { font-size: 10px; }
+.battle-bars.duo .fighter-bar .pct { font-size: 9px; }
+.battle-bars.duo .fighter-bar .bar.hp { height: 6px; margin-top: 1px; }
+.fighter-bar.me { background: #FFF6CF; }
+.fighter-bar.ko { opacity: .55; }
+.fighter-bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pvp-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pvp-team { border: 2px solid var(--ink); border-radius: 8px; padding: 6px 8px; background: #EAF4E4; }
+.pvp-team.t1 { background: #FBE6DA; }
+.pvp-team p { margin: 4px 0 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pvp-team p.me b { text-decoration: underline; }
+.battle-bars.duo { margin-top: 3px; gap: 6px; }
+.battle-bars.duo .fighter-bar { box-shadow: 2px 2px 0 var(--ink); border-width: 1.5px; }
+.battle-bars.duo .team-col { gap: 2px; }
+
+/* ---- Papan kekunci dalam game (phone) ---- */
+.vkb { display: flex; flex-direction: column; gap: 4px; padding: 6px; background: #2B2620; border-top: 2px solid var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
+.vkb[hidden] { display: none; }
+.vk-row { display: flex; gap: 4px; justify-content: center; }
+.vk { flex: 1 1 0; min-width: 0; height: 34px; padding: 0; border: 2px solid var(--ink); border-radius: 6px; background: #FAF7F0; color: var(--ink);
+  font: 700 15px var(--text); box-shadow: 0 2px 0 var(--ink); touch-action: none; }
+.vk.down { transform: translateY(2px); box-shadow: none; background: #EDE6D6; }
+.vk.wide { flex: 1.6 1 0; font-size: 13px; }
+.vk.space { flex: 4 1 0; }
+.vk.enter { background: var(--zap, #FFD84A); }
+.vk.close { background: #E9E2D2; }
+.vk.on { background: #FFD84A; }
+.vkb.digits { background: transparent; border: 0; padding: 0; max-width: 260px; align-self: center; width: 100%; }
+.vkb.digits .vk { height: 40px; font-size: 18px; }
+.runner.town > .vkb.text { position: absolute !important; left: 0; right: 0; bottom: 0; z-index: 6 !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom)); padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+.runner.town.kb-open .town-chat { bottom: calc(var(--kbh, 180px) + 6px) !important; }
+.runner.town.kb-open .town-controls, .runner.town.kb-open .run-hint { visibility: hidden; }
+.runner.town.kb-open .town-log { bottom: calc(var(--kbh, 180px) + 48px) !important; }
+html[data-orient="landscape"] .runner.town > .vkb.text { gap: 3px; padding-top: 4px; }
+html[data-orient="landscape"] .runner.town > .vkb.text .vk { height: 25px; font-size: 13px; border-width: 1.5px; }
+html[data-orient="landscape"] .runner.town > .vkb.text .vk-row { gap: 3px; }
+.vkb-input { caret-color: transparent; }
+.pvp-cols { display: grid; gap: 12px; }
+html[data-orient="landscape"] .pvp-panel.wide { width: min(94%, 640px); max-width: 640px; }
+html[data-orient="landscape"] .pvp-cols { grid-template-columns: 1fr 1fr; align-items: start; }
+html[data-orient="landscape"] .pvp-panel .vkb.digits .vk { height: 32px; }

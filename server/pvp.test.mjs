@@ -75,4 +75,58 @@ describe("PvP rooms", () => {
     for (let i = 0; i < 7; i++) await pvp.join(b, "9999");
     expect(last(b, "err").code).toBe("pvp_slow");
   });
+
+  it("2v2: lobby fills both teams, team switch, start with 4, teammates win together", async () => {
+    vi.useFakeTimers();
+    const { pvp, mk, last } = setup();
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((x) => mk(x));
+    await pvp.create(a, "2v2");
+    const code = last(a, "pvp_room").code;
+    expect(last(a, "pvp_room").mode).toBe("2v2");
+    await pvp.join(b, code);
+    expect(last(a, "pvp_lobby").players.map((p) => p.team)).toEqual([0, 1]);
+    pvp.team(b); // B ke pasukan A (masih ada ruang)
+    expect(last(b, "pvp_lobby").players.map((p) => p.team)).toEqual([0, 0]);
+    await pvp.join(c, code);
+    expect(last(c, "pvp_lobby").players.map((p) => p.team)).toEqual([0, 0, 1]);
+    pvp.team(c); // pasukan A dah penuh
+    expect(last(c, "err").code).toBe("pvp_team_full");
+    expect(last(a, "pvp_start")).toBeUndefined();
+    await pvp.join(d, code);
+    const st = last(d, "pvp_start");
+    expect(st.mode).toBe("2v2");
+    expect(st.fighters.map((f) => f.team)).toEqual([0, 0, 1, 1]);
+    expect(st.me).toBe(3);
+    const e = mk("e");
+    await pvp.join(e, code);
+    expect(last(e, "err").code).toBe("pvp_bad_code");
+    vi.advanceTimersByTime(COUNTDOWN_MS + 60);
+    expect(last(c, "pvp_s").f).toHaveLength(4);
+    // C keluar: pet C K.O., battle diteruskan
+    pvp.forfeit(c);
+    expect(last(c, "pvp_end")).toMatchObject({ koBy: "forfeit", winner: 0 });
+    vi.advanceTimersByTime(100);
+    expect(last(a, "pvp_end")).toBeUndefined();
+    // D pun keluar: pasukan A menang
+    pvp.forfeit(d);
+    vi.advanceTimersByTime(100);
+    expect(last(a, "pvp_end")).toMatchObject({ winner: 0, koBy: "forfeit" });
+    expect(last(b, "pvp_end")).toMatchObject({ winner: 0 });
+    expect(pvp.roomOf(a)).toBeNull();
+  });
+
+  it("2v2 lobby: a member leaving frees the slot; host leaving closes the room for all", async () => {
+    const { pvp, mk, last } = setup();
+    const [a, b, c] = ["a", "b", "c"].map((x) => mk(x));
+    await pvp.create(a, "2v2");
+    const code = last(a, "pvp_room").code;
+    await pvp.join(b, code);
+    pvp.cancel(b);
+    expect(last(b, "pvp_cancelled").by).toBe("me");
+    expect(last(a, "pvp_lobby").players).toHaveLength(1);
+    await pvp.join(c, code);
+    pvp.cancel(a);
+    expect(last(c, "pvp_cancelled").by).toBe("host");
+    expect(pvp.roomOf(c)).toBeNull();
+  });
 });

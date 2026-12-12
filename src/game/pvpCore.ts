@@ -12,3 +12,7 @@ export function specFor(id: string, level: number): FighterSpec {
   const c = creature(id);
   return { id: c.id, name: c.name, egg: c.egg as Egg, stage: c.stage as Stage, archetype: c.archetype as Archetype, level, base: c.base, superName: c.super };
 }
+
+// Arena PvP (1v1 & 2v2, 3 tingkat)
+export { createArena, stepArena, knockOut, ARENA_ROUND_MS } from "./arena";
+export type { ArenaInput, ArenaState, Team, Mode } from "./arena";
