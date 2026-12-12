@@ -20,6 +20,10 @@ document.documentElement.lang = LANG; // pembaca skrin & sebutan ikut bahasa dip
 initSound();
 blockZoom();
 captureInstallPrompt();
+// PWA di phone lambat ambil versi baru: semak setiap kali app dibuka semula (autoUpdate muat semula bila ada).
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+});
 
 const SYNC_EVERY_MS = 2 * 60_000;
 

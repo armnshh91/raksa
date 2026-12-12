@@ -12,7 +12,10 @@ export interface VKeyboard {
   hide(): void;
 }
 
-export const touchDevice = () => matchMedia("(pointer: coarse)").matches;
+/** Phone/tablet: skrin sentuh sebagai input utama (beberapa semakan, sebab pelayar berbeza). */
+export const touchDevice = () =>
+  matchMedia("(pointer: coarse)").matches || matchMedia("(any-pointer: coarse)").matches ||
+  (navigator.maxTouchPoints > 0 && matchMedia("(hover: none)").matches) || "ontouchstart" in window;
 
 const TEXT = [["1234567890"], ["qwertyuiop"], ["asdfghjkl"], ["⇧", "zxcvbnm", "⌫"]];
 const SYMS = [["1234567890"], ["!?@#&*()-+"], ["'\":;/_=%$"], ["abc", ".,~^<>", "⌫"]];
@@ -29,6 +32,16 @@ export function virtualKeyboard(input: HTMLInputElement, o: { mode: "text" | "di
   // readOnly: papan kekunci sistem tak akan muncul (iOS & Android); teks diubah oleh papan kekunci ini sahaja.
   input.readOnly = true;
   input.classList.add("vkb-input");
+  // Papan kekunci fizikal (tablet/laptop sentuh) masih boleh menaip walaupun input baca sahaja
+  input.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const max = input.maxLength > 0 ? input.maxLength : Infinity;
+    if (e.key === "Backspace") { e.preventDefault(); input.value = [...input.value].slice(0, -1).join(""); }
+    else if (e.key.length === 1) { e.preventDefault(); if (input.value.length < max) input.value += e.key; }
+    else return;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); o.onEnter(); } });
 
   let layer: string[][] = o.mode === "digits" ? DIGITS : TEXT;
   let shift = false;

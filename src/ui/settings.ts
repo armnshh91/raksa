@@ -19,7 +19,7 @@ export interface SettingsHooks {
   extra?: HTMLElement[];
 }
 
-const VERSION = "0.4.0";
+const VERSION = `0.5.0 (${__BUILD__})`;
 
 export function showSettings(o: SettingsHooks) {
   const close = h("button", { class: "btn icon small-icon", "aria-label": t("common.close"), title: t("common.close") });
