@@ -251,6 +251,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     if (!text) { closeChat(); return; }
     send({ t: "chat", text });
     input.value = "";
+    closeChat(); // tutup papan kekunci selepas hantar
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeChat(); } });
 
