@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   battleCpu, DAYCARE_MAX_MS, daycareLeftMs, inDaycare, pickUpFromDaycare, sendToDaycare, CALL_GRACE_MS, CARE, catchUp, clean, creature, CREATURES, evolve, evolveExpDone, evolveOptions, evolveReady, evolveWaitMs, feed, hatch,
-  HEARTS_MAX, HOUR, MAX_CATCHUP_MS, medicine, MINUTE, SICK_THRESHOLD, snack, step, toggleLights, train,
+  HEARTS_MAX, HOUR, MAX_CATCHUP_MS, medicine, MINUTE, SICK_THRESHOLD, snack, step, toggleLights, train, wakeUp,
   type PetState,
 } from "./pet";
 import { ENERGY_MAX, expToNext } from "./rules";
@@ -82,6 +82,35 @@ describe("tidur", () => {
     const morning = catchUp(night, at(31, 1));
     expect(morning.asleep).toBe(false);
     expect(morning.lightsOn).toBe(true);
+  });
+
+  it("bangunkan pet waktu malam: tenaga -20, berjaga 2 jam, tidur semula, esok bangun lewat", () => {
+    const p = catchUp(newPet(), at(22));
+    expect(p.asleep).toBe(true);
+    const r = wakeUp(p, at(22));
+    expect(r.ok).toBe(true);
+    expect(r.state.asleep).toBe(false);
+    expect(r.state.energy).toBeCloseTo(p.energy - 20, 5);
+    const late = catchUp(r.state, at(23, 59));
+    expect(late.asleep).toBe(false); // masih berjaga
+    const back = catchUp(late, at(24, 2));
+    expect(back.asleep).toBe(true); // tidur semula selepas 2 jam
+    expect(back.sleepDebtMin).toBeGreaterThanOrEqual(119); // ~2 jam (sempadan tick)
+    expect(catchUp(back, at(31, 30)).asleep).toBe(true); // 07:30: masih ganti tidur
+    const up = catchUp(back, at(33, 2)); // 09:02: hutang 2 jam habis
+    expect(up.asleep).toBe(false);
+    expect(up.sleepDebtMin).toBe(0);
+  });
+
+  it("tak boleh bangunkan pet yang tak tidur; hutang tidur maks 4 jam", () => {
+    expect(wakeUp(catchUp(newPet(), at(12)), at(12)).ok).toBe(false);
+    let p = catchUp(newPet(), at(21, 30));
+    for (const h of [21.5, 23.5, 25.5, 27.5]) { // kejut berulang sepanjang malam
+      p = catchUp(p, at(Math.floor(h), (h % 1) * 60 + 1));
+      if (p.asleep) p = wakeUp(p, at(Math.floor(h), (h % 1) * 60 + 1)).state;
+    }
+    p = catchUp(p, at(30));
+    expect(p.sleepDebtMin).toBe(240);
   });
 
   it("Moonlit tidur waktu siang", () => {

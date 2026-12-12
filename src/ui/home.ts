@@ -1,7 +1,7 @@
 // Skrin rumah: seluruh skrin ialah dunia pet (latar kampung + sprite depan), HUD dan butang ikon terapung di atasnya.
 import {
   canTrain, catchUp, clean, creature, evolveExpDone, evolveReady, evolveWaitMs, expMultiplier, feed, HEARTS_MAX, localHour, medicine, mistakesInWindow,
-  snack, toggleLights, train, battleCpu, canBattle, type ActionResult, type PetState,
+  snack, sleepingInMin, toggleLights, train, wakeUp, wokeLeftMs, battleCpu, canBattle, type ActionResult, type PetState,
   DAYCARE_MAX_MS, daycareLeftMs, petName, inDaycare, pickUpFromDaycare, sendToDaycare,
 } from "../game/pet";
 import { ENERGY_MAX, expToNext } from "../game/rules";
@@ -148,6 +148,10 @@ export function showHome(hooks: HomeHooks) {
     const r = toggleLights(pet, now());
     result(r, undefined, undefined, r.state.lightsOn ? "lightOn" : "lightOff");
   });
+  const bWake = btn("lightOn", "btn.wake", () => {
+    const r = wakeUp(pet, now());
+    result(r, undefined, r.ok ? t("msg.woke", { name: petName(pet) }) : undefined, "lightOn");
+  }, "primary");
   const bMed = btn("medicine", "btn.medicine", () => result(medicine(pet, now()), "medicine", t("msg.cured", { name: petName(pet) })), "warn");
   const bEvo = btn("evolve", "btn.evolve", () => hooks.openEvolve(), "primary pulse");
   const bPickUp = h("button", { class: "btn primary pickup", onclick: () => pickUp() });
@@ -234,7 +238,7 @@ export function showHome(hooks: HomeHooks) {
         meter("home.energy", h("div", { class: "row" }, h("div", { class: "bar" }, energyFill), energyNum)))),
     h("div", { class: "spacer" }),
     statusEl,
-    h("div", { class: "hud actions" }, bFeed, bSnack, bTrain, bBattle, bClean, bLight, bMed, bEvo, bPickUp),
+    h("div", { class: "hud actions" }, bFeed, bSnack, bTrain, bBattle, bClean, bLight, bWake, bMed, bEvo, bPickUp),
     syncEl,
   );
 
@@ -277,6 +281,7 @@ export function showHome(hooks: HomeHooks) {
     screen.classList.toggle("away", away);
     bPickUp.hidden = !away;
     for (const b of [bFeed, bSnack, bTrain, bBattle, bClean, bLight]) b.hidden = away;
+    bWake.hidden = !pet.asleep || away;
     if (away) { bMed.hidden = true; bEvo.hidden = true; }
     bPickUp.textContent = t("taska.pickup", { name: petName(pet) });
     const auto = pet.daycare?.autoReturnedAt ?? 0;
@@ -287,7 +292,11 @@ export function showHome(hooks: HomeHooks) {
 
     const lines: string[] = [];
     if (away) lines.push(t("taska.status", { name: petName(pet), left: hm(daycareLeftMs(pet, now())) }));
-    if (pet.asleep && !away) lines.push(t("msg.sleeping"));
+    const sleepIn = away ? 0 : sleepingInMin(pet, now());
+    if (sleepIn > 0) lines.push(t("msg.sleepingIn", { name: petName(pet), left: hm(sleepIn * 60_000) }));
+    else if (pet.asleep && !away) lines.push(t("msg.sleepingWake"));
+    const woke = away ? 0 : wokeLeftMs(pet, now());
+    if (woke > 0) lines.push(t("msg.wokeLeft", { name: petName(pet), left: hm(woke) }) + ((pet.sleepDebtMin ?? 0) > 0 ? ` ${t("msg.wokeDebt", { left: hm((pet.sleepDebtMin ?? 0) * 60_000) })}` : ""));
     if (pet.sick) lines.push(t("msg.sick", { name: petName(pet) }));
     const m = mistakesInWindow(pet);
     if (m > 0 && !pet.sick) lines.push(t("msg.mistakes", { n: m, mult: expMultiplier(pet).toFixed(1) }));

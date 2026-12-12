@@ -90,6 +90,10 @@ export interface PetState {
   sick: boolean;
   sickPoints: number;
   asleep: boolean;
+  /** Dibangunkan pemain semasa waktu tidur: kekal berjaga sehingga masa ini (ms). */
+  wokeUntil?: number;
+  /** Minit berjaga dalam waktu tidur (dibangunkan). Dibayar balik dengan bangun lewat pagi esok. Maks SLEEP_DEBT_MAX_MIN. */
+  sleepDebtMin?: number;
   lightsOn: boolean;
   /** Ofset zon masa pemain dalam minit, timur UTC positif (Malaysia = 480). */
   tzOffsetMin: number;
@@ -134,7 +138,8 @@ export function dayKey(t: number, tzOffsetMin: number): string {
 export function isSleepHour(hour: number, [start, end]: [number, number]): boolean {
   return start > end ? hour >= start || hour < end : hour >= start && hour < end;
 }
-function shouldSleep(s: PetState, t: number): boolean {
+/** Waktu tidur jadual (tanpa kira dibangunkan / hutang tidur). */
+function sleepHourNow(s: PetState, t: number): boolean {
   if (t - s.bornAt < NEWBORN_AWAKE_MS) return false;
   return isSleepHour(localHour(t, s.tzOffsetMin), CARE[s.egg].sleep);
 }
@@ -223,7 +228,14 @@ function tick(s: PetState, t: number) {
   }
 
   // Tidur dan bangun.
-  const sleepNow = shouldSleep(s, t);
+  // Dibangunkan: berjaga walaupun waktu tidur (hutang tidur bertambah).
+  // Hutang tidur: selepas waktu tidur tamat, pet yang masih tidur terus tidur sehingga hutang habis (bangun lewat).
+  const hourSleep = sleepHourNow(s, t);
+  const woke = !!s.wokeUntil && t < s.wokeUntil;
+  const debt = s.sleepDebtMin ?? 0;
+  const sleepNow = !woke && (hourSleep || (s.asleep && debt > 0));
+  if (hourSleep && woke) s.sleepDebtMin = Math.min(SLEEP_DEBT_MAX_MIN, debt + 1);
+  else if (sleepNow && !hourSleep) s.sleepDebtMin = Math.max(0, debt - 1);
   if (sleepNow && !s.asleep) {
     s.asleep = true;
     s.lightMistakeTonight = false;
@@ -442,6 +454,39 @@ export function toggleLights(state: PetState, now: number): ActionResult {
     else if (s.asleep) s.calls.light = now;
     return { ok: true };
   });
+}
+
+/** Berapa lama pet kekal berjaga selepas dibangunkan. */
+export const WAKE_MS = 2 * HOUR;
+/** Tenaga hilang setiap kali dikejutkan. */
+export const WAKE_ENERGY = 20;
+/** Hutang tidur paling banyak (minit): pagi esok bangun lewat paling lama 4 jam. */
+export const SLEEP_DEBT_MAX_MIN = 4 * 60;
+/**
+ * Bangunkan pet semasa tidur (main malam). Pet berjaga WAKE_MS, kemudian tidur semula.
+ * Kos: tenaga -WAKE_ENERGY setiap kali dikejut, dan masa berjaga dalam waktu tidur jadi hutang tidur
+ * (esok pagi bangun lewat). Bukan care mistake.
+ */
+export function wakeUp(state: PetState, now: number): ActionResult {
+  return act(state, now, (s) => {
+    if (!s.asleep) return { ok: false, fail: "takPerlu" };
+    s.wokeUntil = now + WAKE_MS;
+    s.asleep = false;
+    s.lightsOn = true;
+    s.calls.light = null;
+    s.energy = Math.max(0, s.energy - WAKE_ENERGY);
+    return { ok: true };
+  });
+}
+
+/** Pet sedang "ganti tidur" (bangun lewat) selepas waktu tidur jadual: baki minit hutang, atau 0. */
+export function sleepingInMin(s: PetState, now: number): number {
+  return s.asleep && !sleepHourNow(s, now) ? s.sleepDebtMin ?? 0 : 0;
+}
+
+/** Baki masa berjaga selepas dibangunkan (0 jika tiada / sudah tamat / bukan waktu tidur). */
+export function wokeLeftMs(s: PetState, now: number): number {
+  return s.wokeUntil && s.wokeUntil > now && isSleepHour(localHour(now, s.tzOffsetMin), CARE[s.egg].sleep) ? s.wokeUntil - now : 0;
 }
 
 /** Tukar zon masa (contoh pemain melancong). Waktu tidur ikut zon masa pemain. */

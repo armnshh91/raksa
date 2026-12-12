@@ -107,6 +107,7 @@ Pet naik level dengan EXP daripada training, battle dan penjagaan yang baik. Bil
 | Snek | 0 | 0 | Isi 1 hati gembira dan tambah berat 2 |
 | Sehari tanpa care mistake | Bonus 50 | – | Sekali sehari |
 | Tidur dengan lampu ditutup | – | Penuh semula | Lampu dibiarkan = care mistake |
+| Bangunkan pet semasa tidur | – | −20 setiap kali | Berjaga 2 jam, kemudian tidur semula. Masa berjaga dalam waktu tidur jadi hutang tidur (maks 4 jam): esok pagi bangun lewat sebanyak itu |
 
 Tenaga maksimum 100 dan pulih 60 setiap jam (+1 setiap minit) semasa pet berjaga; tidur dengan lampu ditutup = penuh semula. EXP tambahan tidak dijual, supaya battle antara kawan kekal adil; yang dijual hanya kostum.
 

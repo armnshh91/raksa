@@ -376,6 +376,12 @@ const en = {
   "friends.err.offline": "No connection. Try again.",
   "town.err.friend_offline": "Your friend isn't in town right now.",
   "town.err.pvp_no_room": "Create a PvP room first.",
+  "btn.wake": "Wake up",
+  "msg.woke": "{name} woke up! Awake for 2 hours (−20 energy). Will sleep in tomorrow morning.",
+  "msg.sleepingWake": "Zzz… sleeping. Tap Wake up to play now.",
+  "msg.wokeLeft": "{name} is awake for {left} more, then back to bed.",
+  "msg.sleepingIn": "{name} is sleeping in to catch up on sleep ({left} more).",
+  "msg.wokeDebt": "Tomorrow: sleeps in {left} longer.",
   "err.generic": "Something went wrong: {msg}",
 };
 export type TextKey = keyof typeof en;
@@ -667,6 +673,12 @@ const ms: Record<TextKey, string> = {
   "friends.err.offline": "Tiada sambungan. Cuba lagi.",
   "town.err.friend_offline": "Kawan kau tiada dalam bandar sekarang.",
   "town.err.pvp_no_room": "Cipta bilik PvP dulu.",
+  "btn.wake": "Bangunkan",
+  "msg.woke": "{name} dah bangun! Berjaga 2 jam (−20 tenaga). Esok pagi dia bangun lewat.",
+  "msg.sleepingWake": "Zzz… tidur. Tekan Bangunkan untuk main sekarang.",
+  "msg.wokeLeft": "{name} berjaga {left} lagi, lepas tu tidur semula.",
+  "msg.sleepingIn": "{name} tidur lewat untuk ganti tidur semalam ({left} lagi).",
+  "msg.wokeDebt": "Esok: bangun lewat {left}.",
   "err.generic": "Ada masalah: {msg}",
 };
 
@@ -958,6 +970,12 @@ const id: Record<TextKey, string> = {
   "friends.err.offline": "Tidak ada koneksi. Coba lagi.",
   "town.err.friend_offline": "Temanmu sedang tidak di kota.",
   "town.err.pvp_no_room": "Buat ruang PvP dulu.",
+  "btn.wake": "Bangunkan",
+  "msg.woke": "{name} sudah bangun! Terjaga 2 jam (−20 energi). Besok pagi dia bangun terlambat.",
+  "msg.sleepingWake": "Zzz… tidur. Ketuk Bangunkan untuk main sekarang.",
+  "msg.wokeLeft": "{name} terjaga {left} lagi, lalu tidur kembali.",
+  "msg.sleepingIn": "{name} tidur lebih lama untuk mengganti tidur semalam ({left} lagi).",
+  "msg.wokeDebt": "Besok: bangun terlambat {left}.",
   "err.generic": "Ada masalah: {msg}",
 };
 
