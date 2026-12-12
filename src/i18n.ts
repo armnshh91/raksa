@@ -307,6 +307,7 @@ const en = {
   "town.err.pvp_bad_code": "Wrong or expired code.",
   "town.err.pvp_self": "That's your own room!",
   "town.err.pvp_slow": "Too many wrong codes. Wait a minute.",
+  "town.needNet": "No internet. The town needs a connection — you can still care for and train your pet offline.",
   "err.generic": "Something went wrong: {msg}",
 };
 export type TextKey = keyof typeof en;
@@ -529,6 +530,7 @@ const ms: Record<TextKey, string> = {
   "town.err.pvp_bad_code": "Kod salah atau dah luput.",
   "town.err.pvp_self": "Tu bilik kau sendiri!",
   "town.err.pvp_slow": "Terlalu banyak kod salah. Tunggu seminit.",
+  "town.needNet": "Tiada internet. Bandar perlukan sambungan — kau masih boleh jaga dan train pet secara offline.",
   "err.generic": "Ada masalah: {msg}",
 };
 
@@ -751,6 +753,7 @@ const id: Record<TextKey, string> = {
   "town.err.pvp_bad_code": "Kode salah atau kedaluwarsa.",
   "town.err.pvp_self": "Itu room-mu sendiri!",
   "town.err.pvp_slow": "Terlalu banyak kode salah. Tunggu semenit.",
+  "town.needNet": "Tidak ada internet. Kota butuh koneksi — kamu tetap bisa merawat dan melatih pet secara offline.",
   "err.generic": "Ada masalah: {msg}",
 };
 

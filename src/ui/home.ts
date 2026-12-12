@@ -15,6 +15,7 @@ import { music, sfx, type Sfx } from "./sound";
 import { soundButton } from "./soundButton";
 import { showDex } from "./dex";
 import { enterTown } from "./town";
+import { townOnline } from "../net/api";
 import { showSettings } from "./settings";
 import { startBattle, startTraining } from "./training";
 
@@ -190,9 +191,17 @@ export function showHome(hooks: HomeHooks) {
     h("header", { class: "hud card" },
       h("div", { class: "row between" }, h("div", { class: "row" }, nameEl, lvEl),
         h("div", { class: "row" }, soundButton(),
-          btn("town", "town.enter", () => {
+          btn("town", "town.enter", async () => {
             if (pet.asleep) { sfx("error"); toast(t("town.asleep", { name: petName(pet) })); return; }
             if (inDaycare(pet)) { sfx("error"); toast(t("town.away", { name: petName(pet) })); return; }
+            // Bandar perlukan internet: semak server dulu, jangan buka mod solo.
+            if (townChecking) return;
+            townChecking = true;
+            const slow = setTimeout(() => toast(t("town.connecting")), 800);
+            const ok = await serverReachable();
+            clearTimeout(slow);
+            townChecking = false;
+            if (!ok) { sfx("error"); toast(t("town.needNet")); return; }
             sfx("select");
             enterTown(pet, {
               onExit: () => render(),
@@ -375,4 +384,21 @@ function drawDaycareSign(g: CanvasRenderingContext2D, cx: number, feetY: number,
   g.fillRect(x + 4, by + 3, 5, 1); g.fillRect(x + 5, by + 4, 3, 1); g.fillRect(x + 6, by + 5, 1, 1);
   g.fillStyle = "#1E1B16"; for (let i = 0; i < 3; i++) g.fillRect(x + 13 + i * 4, y + 5 + (i % 2), 3, 1); // "zzz" kecil
   g.fillRect(x + 13, y + 9, 11, 1);
+}
+
+/** Server bandar boleh dihubungi? (offline / server tidur lama → false) */
+let townChecking = false;
+async function serverReachable(): Promise<boolean> {
+  if (!navigator.onLine) return false;
+  if (!townOnline) return true; // mod Supabase: tiada server bandar sendiri
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 60_000); // Render percuma mungkin ambil ~50s untuk bangun
+  try {
+    const r = await fetch("/api/health", { cache: "no-store", signal: ctl.signal });
+    return r.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
