@@ -16,6 +16,28 @@ export function frameRotated(): boolean {
   return orientation() === "landscape" && matchMedia("(orientation: portrait)").matches;
 }
 
+/** Skrin penuh (sembunyi bar status & navigasi) DAHULU, kemudian kunci landskap. Perlu sentuhan pemain. */
+async function goFullLandscape() {
+  const root = document.documentElement;
+  const so = screen.orientation as LockableOrientation | undefined;
+  try {
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      await root.requestFullscreen({ navigationUI: "hide" });
+      enteredFullscreen = true;
+    }
+  } catch { /* tiada sentuhan / tiada sokongan (iPhone) */ }
+  try { await so?.lock?.("landscape"); } catch { /* CSS putar bingkai */ }
+}
+
+// Jika keluar skrin penuh (contoh: pusing phone, butang back) semasa landskap: sentuhan seterusnya masuk semula.
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => {
+    if (orientation() !== "landscape" || document.fullscreenElement || !matchMedia("(pointer: coarse)").matches) return;
+    if (!document.documentElement.requestFullscreen) return;
+    void goFullLandscape();
+  }, { capture: true, passive: true });
+}
+
 export async function setOrientation(o: Orient): Promise<void> {
   const root = document.documentElement;
   if (orientation() === o && root.dataset.orient) return;
@@ -25,14 +47,7 @@ export async function setOrientation(o: Orient): Promise<void> {
   if (!so?.lock || !touch) return; // desktop: bingkai CSS sahaja
 
   if (o === "landscape") {
-    try { await so.lock("landscape"); return; } catch { /* perlu skrin penuh */ }
-    try {
-      if (!document.fullscreenElement && root.requestFullscreen) {
-        await root.requestFullscreen({ navigationUI: "hide" });
-        enteredFullscreen = true;
-      }
-      await so.lock("landscape");
-    } catch { /* tiada sokongan: CSS putar bingkai */ }
+    await goFullLandscape();
   } else {
     try { await so.lock("portrait"); } catch { try { so.unlock(); } catch { /* abai */ } }
     if (enteredFullscreen && document.fullscreenElement) {
