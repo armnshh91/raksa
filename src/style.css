@@ -342,3 +342,7 @@ html[data-orient="landscape"] .town-controls .mg-btn svg { width: 22px; height: 
 html[data-orient="landscape"] .town-controls .mg-btn.pad { min-width: 50px; padding: 8px 4px; }
 html[data-orient="landscape"] .town-controls .mg-btn.pad svg { width: 28px; height: 28px; }
 html[data-orient="landscape"] .town-controls .mg-btn span { font-size: 9px; }
+
+/* Game: tiada zoom (double-tap / pinch). Butang game dikawal pointerdown sepenuhnya. */
+html, body, #app { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+.mg-btn, .town-controls button, .runner canvas, .town canvas { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

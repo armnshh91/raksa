@@ -13,10 +13,12 @@ import { showEvolve, showEvolveResult } from "./ui/evolve";
 import { showHome } from "./ui/home";
 import { showAdmin } from "./ui/admin";
 import { initSound } from "./ui/sound";
+import { blockZoom } from "./ui/noZoom";
 import { captureInstallPrompt, hideSplash } from "./ui/install";
 
 document.documentElement.lang = LANG; // pembaca skrin & sebutan ikut bahasa dipilih
 initSound();
+blockZoom();
 captureInstallPrompt();
 
 const SYNC_EVERY_MS = 2 * 60_000;
