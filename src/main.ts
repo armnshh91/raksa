@@ -133,7 +133,8 @@ async function bootInner() {
   }
   let session: { uid: string; role: "player" | "admin" } | null;
   try { session = await getSession(); } catch { session = null; }
-  if (!session) { uid = null; return showAuth(); }
+  // /admin = link khas admin: terus ke skrin log masuk (bukan daftar).
+  if (!session) { uid = null; return location.pathname.replace(/\/+$/, "") === "/admin" ? showAuth("login", "Admin") : showAuth(); }
   uid = session.uid;
   if (session.role === "admin") {
     // Admin: panel utiliti sahaja, tak boleh main.
@@ -157,7 +158,7 @@ async function logout() {
 onAuth((event, who) => {
   // Jadualkan (jangan await terus dalam callback auth).
   if (event === "SIGNED_IN" && who && !booting && who !== uid) setTimeout(boot);
-  if (event === "SIGNED_OUT" && uid !== LOCAL_UID) { uid = null; pet = null; dirty = false; setTimeout(() => showAuth("login")); }
+  if (event === "SIGNED_OUT" && uid !== LOCAL_UID) { uid = null; pet = null; dirty = false; setTimeout(() => showAuth("login", location.pathname.startsWith("/admin") ? "Admin" : "")); }
 });
 
 setInterval(() => void sync(), SYNC_EVERY_MS);
