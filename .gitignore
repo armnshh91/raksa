@@ -6,3 +6,5 @@ __pycache__
 tools/sim/wr_super.json
 server/outbox
 server/.env
+
+server/.env.render
