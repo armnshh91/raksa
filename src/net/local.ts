@@ -94,6 +94,17 @@ export async function getMe() {
 }
 export const setBirthYear = (year: number) => call("POST", "/birth-year", { year }).then(() => undefined);
 
+// ---------- Kawan ----------
+export interface FriendCard { user: string; name: string | null; species: string | null; level: number | null }
+export type FriendRel = "friend" | "sent" | "incoming" | null;
+export const friends = {
+  list: () => call<{ friends: (FriendCard & { online: boolean })[]; incoming: FriendCard[]; outgoing: FriendCard[] }>("GET", "/friends"),
+  search: (q: string) => call<{ users: (FriendCard & { rel: FriendRel })[] }>("GET", `/friends/search?q=${encodeURIComponent(q)}`),
+  add: (user: string) => call<{ status: "friend" | "sent" }>("POST", "/friends/add", { user }),
+  accept: (user: string) => call<{ status: "friend" }>("POST", "/friends/accept", { user }),
+  remove: (user: string) => call<{ ok: true }>("POST", "/friends/remove", { user }),
+};
+
 export async function getUsername(): Promise<string | null> {
   return (await call<{ username: string | null }>("GET", "/me")).username;
 }

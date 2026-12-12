@@ -14,6 +14,7 @@ import { buildBackdrop, buildStatic, drawFountain, drawLampGlow, moodAt, PARALLA
 import { toSpec } from "./minigame/battle";
 import { virtualKeyboard } from "./keyboard";
 import { playArena, type RemoteArena } from "./minigame/arena";
+import { openFriends, type FriendsPanel } from "./friends";
 
 interface Avatar {
   id: string; name: string; user: string; species: string; level: number;
@@ -24,7 +25,7 @@ type Pub = { id: string; name: string; user: string; species: string; level: num
 
 const CHAT = TOWN.chat;
 const KNOWN_ERR = new Set(["chat_age", "chat_rate", "chat_fast", "chat_empty", "no_pet", "chat_closed", "suspended", "admin_no_play",
-  "pvp_busy", "pvp_bad_code", "pvp_self", "pvp_slow", "pvp_full", "pvp_team_full"]);
+  "pvp_busy", "pvp_bad_code", "pvp_self", "pvp_slow", "pvp_full", "pvp_team_full", "friend_offline", "pvp_no_room"]);
 
 export interface TownOptions {
   onExit: () => void;
@@ -45,9 +46,11 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   const countEl = h("span", { class: "run-count" }, "1");
   const quit = h("button", { class: "btn icon small-icon quit", "aria-label": t("common.close"), title: t("common.close"), onclick: () => exit() });
   quit.innerHTML = iconSvg("close");
+  const bFriends = h("button", { class: "btn icon small-icon fr-btn", "aria-label": t("friends.title"), title: t("friends.title") });
+  bFriends.innerHTML = iconSvg("friends");
   const hud = h("header", { class: "hud card run-hud town-hud", "data-title": t("town.title") },
     h("div", { class: "row between" }, h("strong", {}, t("town.title")),
-      h("div", { class: "row" }, chanEl, h("span", { class: "run-star", "aria-hidden": "true" }, "👥"), countEl, soundButton(), quit)));
+      h("div", { class: "row" }, chanEl, h("span", { class: "run-star", "aria-hidden": "true" }, "👥"), countEl, bFriends, soundButton(), quit)));
   const log = h("div", { class: "town-log", "aria-live": "polite" });
   const input = h("input", { type: "text", maxlength: CHAT.maxLen, enterkeyhint: "send", autocomplete: "off", placeholder: t("town.say") });
   const chatForm = h("form", { class: "town-chat", hidden: true }, input, h("button", { type: "submit", class: "btn primary" }, t("town.send")));
@@ -164,7 +167,12 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         break;
       case "kicked": toast(t("town.kicked")); chanEl.textContent = "solo"; break;
       // ---------- PvP ----------
-      case "pvp_room": setRoom(m.code, m.mode); sfx("select"); if (pendingInvite) { send({ t: "pvp_invite", id: pendingInvite }); pendingInvite = ""; } else pvpPanel(); break;
+      case "pvp_room":
+        setRoom(m.code, m.mode); sfx("select");
+        if (pendingInvite) { send({ t: "pvp_invite", id: pendingInvite }); pendingInvite = ""; }
+        else if (pendingFriend) { send({ t: "pvp_invite_friend", user: pendingFriend }); pendingFriend = ""; pvpPanel(); }
+        else pvpPanel();
+        break;
       case "pvp_lobby": {
         const first = room !== m.code;
         lobby = m as unknown as Lobby;
@@ -179,6 +187,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         const a = avatars.get(m.id);
         if (a?.blocked) break;
         sfx("superReady");
+        if (m.friend) friendInvite(m);
         const line = addLog(null, t("pvp.invited", { name: m.name, user: m.user, code: m.code }));
         line.classList.add("pvp-line");
         line.onclick = () => pvpPanel(m.code);
@@ -186,9 +195,20 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         break;
       }
       case "pvp_start": startPvp(m); break;
+      // ---------- Kawan ----------
+      case "friend_req":
+        sfx("select"); bFriends.classList.add("dot");
+        addLog(null, t("friends.reqLog", { user: m.user }));
+        toast(t("friends.reqLog", { user: m.user }));
+        if (frPanel?.isOpen()) frPanel.refresh();
+        break;
+      case "friend_ok":
+        sfx("select"); toast(t("friends.nowFriends", { user: m.user }));
+        if (frPanel?.isOpen()) frPanel.refresh();
+        break;
       case "pvp_s": case "pvp_end": pvpListener?.(m); break;
       case "ok":
-        if (m.what === "invite") { toast(t("pvp.inviteSent")); break; }
+        if (m.what === "invite") { toast(m.user ? t("friends.inviteSent", { user: m.user }) : t("pvp.inviteSent")); break; }
         if (m.what === "report") toast(t("town.reported"));
         if (m.what === "block") {
           const a = avatars.get(m.id);
@@ -300,7 +320,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
 
   // ---------- PvP 1v1 / 2v2 dengan kod ----------
   type Lobby = { code: string; mode: "1v1" | "2v2"; host: string; players: { id: string; name: string; user: string; team: 0 | 1 }[] };
-  let room: string | null = null, roomMode: "1v1" | "2v2" = "1v1", lobby: Lobby | null = null, pendingInvite = "", battling = false;
+  let room: string | null = null, roomMode: "1v1" | "2v2" = "1v1", lobby: Lobby | null = null, pendingInvite = "", pendingFriend = "", battling = false;
   let pvpListener: ((m: any) => void) | null = null;
   const roomChip = h("button", { type: "button", class: "chip pvp-chip", hidden: true, onclick: () => pvpPanel() });
   chanEl.after(roomChip);
@@ -318,6 +338,40 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     if (why) { sfx("error"); toast(why); return false; }
     return true;
   };
+  // ---------- Kawan: jemput ke PvP ----------
+  let frPanel: FriendsPanel | null = null;
+  function inviteFriend(user: string, mode: "1v1" | "2v2") {
+    if (!canFight()) return;
+    if (room) send({ t: "pvp_invite_friend", user });
+    else { pendingFriend = user; send({ t: "pvp_create", mode }); }
+  }
+  function showFriends() {
+    if (!townOnline) { toast(t("town.offline")); return; }
+    closeChat();
+    bFriends.classList.remove("dot");
+    frPanel = openFriends(root, { room: () => (room ? { code: room, mode: roomMode } : null), invite: inviteFriend });
+  }
+  bFriends.addEventListener("click", () => { sfx("tap"); showFriends(); });
+  /** Kawan jemput aku: tetingkap Join / Nanti. */
+  function friendInvite(m: { name: string; user: string; code: string; mode?: "1v1" | "2v2" }) {
+    if (battling) return;
+    root.querySelector(".fr-invite")?.closest(".overlay")?.remove();
+    const join = h("button", { class: "btn primary" }, t("pvp.join"));
+    const later = h("button", { class: "btn" }, t("friends.later"));
+    const ov = h("div", { class: "overlay" }, h("div", { class: "card stack fr-invite" },
+      h("h2", {}, t("friends.invTitle", { mode: m.mode ?? "1v1" })),
+      h("p", {}, t("friends.invBody", { name: m.name, user: m.user, mode: m.mode ?? "1v1" })),
+      h("div", { class: "row" }, later, join)));
+    later.onclick = () => ov.remove();
+    join.onclick = () => {
+      ov.remove();
+      if (!canFight()) return;
+      if (room) send({ t: "pvp_cancel" });
+      send({ t: "pvp_join", code: m.code });
+    };
+    root.append(ov);
+  }
+
   function invite(a: Avatar) {
     if (!canFight()) return;
     if (room) send({ t: "pvp_invite", id: a.id });
@@ -351,7 +405,9 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         card.append(h("div", { class: "pvp-teams" }, team(0), team(1)),
           h("p", { class: "small muted pvp-wait" }, t("pvp.waiting2", { n: lobby.players.length })), sw);
       } else card.append(h("p", { class: "small muted pvp-wait" }, t("pvp.waiting")));
-      card.append(h("p", { class: "small muted" }, t("pvp.tapToInvite")), h("div", { class: "row" }, leave, close));
+      const inv = h("button", { class: "btn primary" }, t("friends.inviteFriends"));
+      inv.onclick = () => { ov.remove(); showFriends(); };
+      card.append(inv, h("p", { class: "small muted" }, t("pvp.tapToInvite")), h("div", { class: "row" }, leave, close));
     } else {
       const code = h("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: 4, placeholder: "0000", autocomplete: "off", value: prefill, class: "pvp-input", "aria-label": t("pvp.codeLabel") });
       const join = h("button", { type: "submit", class: "btn primary" }, t("pvp.join"));

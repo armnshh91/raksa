@@ -87,6 +87,7 @@ export function attachTown(server, { q, userByToken, chatEnabled = () => true, p
         else if (m.t === "pvp_join") await pvp?.join(me, m.code);
         else if (m.t === "pvp_cancel") pvp?.cancel(me);
         else if (m.t === "pvp_invite") onInvite(me, String(m.id ?? ""));
+        else if (m.t === "pvp_invite_friend") await onInviteFriend(me, String(m.user ?? ""));
         else if (m.t === "block") await onBlock(me, String(m.id ?? ""), !!m.on);
       } catch (e) {
         console.error("[town]", e);
@@ -162,6 +163,21 @@ export function attachTown(server, { q, userByToken, chatEnabled = () => true, p
     send(me.ws, { t: "ok", what: "invite", id });
   }
 
+  /** Jemput kawan (ikut username) ke bilik aku, walaupun dia dalam saluran lain. Mesti kawan & dalam bandar. */
+  async function onInviteFriend(me, username) {
+    const room = pvp?.roomOf(me);
+    if (!room || room.phase !== "wait") return send(me.ws, { t: "err", code: "pvp_no_room" });
+    const [o] = await q(
+      `SELECT u.id FROM users u JOIN friends f ON f.status = 'ok' AND ((f.a = ? AND f.b = u.id) OR (f.b = ? AND f.a = u.id))
+       WHERE u.username = ?`, [me.uid, me.uid, username]);
+    const p = o ? byUid.get(o.id) : null;
+    if (!p) return send(me.ws, { t: "err", code: "friend_offline" });
+    if (!p.blocks.has(me.uid)) {
+      send(p.ws, { t: "pvp_invite", id: p.channel === me.channel ? me.id : "", name: me.petName, user: me.username, code: room.code, mode: room.mode, friend: true });
+    }
+    send(me.ws, { t: "ok", what: "invite", user: username });
+  }
+
   async function onReport(me, id) {
     const o = findIn(me, id);
     if (!o || o === me) return;
@@ -202,6 +218,8 @@ export function attachTown(server, { q, userByToken, chatEnabled = () => true, p
     stats: () => [...channels.entries()].filter(([, ch]) => ch.size).map(([n, ch]) => ({ channel: n, players: ch.size })),
     pvpStats: () => pvp?.stats() ?? { rooms: 0, fighting: 0 },
     isOnline: (uid) => byUid.has(uid),
+    /** Hantar mesej kepada pemain jika dia dalam bandar (cth. permintaan kawan). */
+    notify(uid, msg) { const p = byUid.get(uid); if (p) send(p.ws, msg); },
     /** Keluarkan pemain dari bandar (digantung / dipadam). */
     kick(uid, code = "suspended") {
       const p = byUid.get(uid);

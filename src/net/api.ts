@@ -46,6 +46,9 @@ export const townOnline = !sb;
 export const sessionToken = () => (sb ? null : L.sessionToken());
 export const getMe = () => L.getMe();
 export const setBirthYear = (year: number) => L.setBirthYear(year);
+/** Kawan (backend local sahaja). */
+export const friends = L.friends;
+export type { FriendCard, FriendRel } from "./local";
 
 export function onAuth(fn: (event: "SIGNED_IN" | "SIGNED_OUT", uid: string | null) => void) {
   if (!sb) return L.onAuth(fn);

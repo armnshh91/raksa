@@ -71,4 +71,16 @@ CREATE TABLE IF NOT EXISTS blocks (
 CREATE TABLE IF NOT EXISTS settings (
   k VARCHAR(40) PRIMARY KEY,
   v VARCHAR(200) NOT NULL
+);
+
+-- Kawan: satu baris setiap pasangan. a = yang minta, b = yang diminta. status 'pending' atau 'ok'.
+CREATE TABLE IF NOT EXISTS friends (
+  a CHAR(36) NOT NULL,
+  b CHAR(36) NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (a, b),
+  KEY friends_b (b),
+  FOREIGN KEY (a) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (b) REFERENCES users(id) ON DELETE CASCADE
 )

@@ -181,6 +181,17 @@ async function admin(req) {
 }
 
 let town = null; // diisi selepas server dicipta
+const FRIEND_MAX = 100; // kawan + permintaan
+
+/** Pemain lain ikut username (untuk API kawan). */
+async function otherPlayer(me, username) {
+  const name = String(username ?? "").trim();
+  if (!USERNAME_RE.test(name)) fail(400, "bad_username");
+  const [o] = await q("SELECT id, username FROM users WHERE username = ? AND role = 'player' AND suspended_at IS NULL AND verified_at IS NOT NULL", [name]);
+  if (!o) fail(404, "user_not_found");
+  if (o.id === me.id) fail(400, "friend_self");
+  return o;
+}
 
 const routes = {
   "GET /api/health": async () => ({ ok: true }),
@@ -319,6 +330,80 @@ const routes = {
    * Reset pet: pemain buang pet sekarang dan pilih telur baru. Wajib masukkan kata laluan.
    * Nama pet lama dilepaskan (boleh dipakai semula). Dex kekal sebagai koleksi.
    */
+  // ---------- Kawan (cari ikut username, minta, terima, buang) ----------
+  "GET /api/friends": async (req) => {
+    const u = await player(req);
+    const rows = await q(
+      `SELECT f.a, f.b, f.status, o.id uid, o.username user, p.name, p.species, p.level
+       FROM friends f JOIN users o ON o.id = IF(f.a = ?, f.b, f.a) LEFT JOIN pets p ON p.owner = o.id
+       WHERE (f.a = ? OR f.b = ?) AND o.suspended_at IS NULL ORDER BY o.username`, [u.id, u.id, u.id]);
+    const card = (r) => ({ user: r.user, name: r.name ?? null, species: r.species ?? null, level: r.level ?? null });
+    return {
+      friends: rows.filter((r) => r.status === "ok").map((r) => ({ ...card(r), online: !!town?.isOnline(r.uid) })),
+      incoming: rows.filter((r) => r.status !== "ok" && r.b === u.id).map(card),
+      outgoing: rows.filter((r) => r.status !== "ok" && r.a === u.id).map(card),
+    };
+  },
+
+  /** Cari pemain ikut username (awalan, min 2 huruf). Tak dedahkan email/uid. */
+  "GET /api/friends/search": async (req) => {
+    const u = await player(req);
+    const term = String(new URL(req.url, "http://x").searchParams.get("q") ?? "").trim();
+    if (!/^[A-Za-z0-9_]{2,20}$/.test(term)) return { users: [] };
+    const rows = await q(
+      `SELECT o.id uid, o.username user, p.name, p.species, p.level,
+         (SELECT status FROM friends WHERE a = ? AND b = o.id) mine, (SELECT status FROM friends WHERE a = o.id AND b = ?) theirs
+       FROM users o LEFT JOIN pets p ON p.owner = o.id
+       WHERE o.username LIKE ? AND o.id <> ? AND o.role = 'player' AND o.suspended_at IS NULL AND o.verified_at IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker = o.id AND blocked = ?)
+       ORDER BY (o.username = ?) DESC, o.username LIMIT 10`,
+      [u.id, u.id, `${term.replace(/_/g, "\\_")}%`, u.id, u.id, term]);
+    return {
+      users: rows.map((r) => ({
+        user: r.user, name: r.name ?? null, species: r.species ?? null, level: r.level ?? null,
+        rel: r.mine === "ok" || r.theirs === "ok" ? "friend" : r.mine ? "sent" : r.theirs ? "incoming" : null,
+      })),
+    };
+  },
+
+  "POST /api/friends/add": async (req) => {
+    const u = await player(req);
+    const o = await otherPlayer(u, (await body(req)).user);
+    const [mine] = await q("SELECT status FROM friends WHERE a = ? AND b = ?", [u.id, o.id]);
+    const [theirs] = await q("SELECT status FROM friends WHERE a = ? AND b = ?", [o.id, u.id]);
+    if (mine?.status === "ok" || theirs?.status === "ok") return { status: "friend" };
+    if (theirs) { // dia dah minta dulu: terus jadi kawan
+      await q("UPDATE friends SET status = 'ok' WHERE a = ? AND b = ?", [o.id, u.id]);
+      town?.notify(o.id, { t: "friend_ok", user: u.username });
+      return { status: "friend" };
+    }
+    if (mine) return { status: "sent" };
+    const [{ n }] = await q("SELECT COUNT(*) n FROM friends WHERE a = ? OR b = ?", [u.id, u.id]);
+    if (n >= FRIEND_MAX) fail(400, "friend_limit");
+    // Jika dia block aku: pura-pura berjaya (jangan dedahkan block), tiada rekod.
+    if ((await q("SELECT 1 FROM blocks WHERE blocker = ? AND blocked = ?", [o.id, u.id])).length) return { status: "sent" };
+    await q("INSERT IGNORE INTO friends (a, b) VALUES (?, ?)", [u.id, o.id]);
+    town?.notify(o.id, { t: "friend_req", user: u.username });
+    return { status: "sent" };
+  },
+
+  "POST /api/friends/accept": async (req) => {
+    const u = await player(req);
+    const o = await otherPlayer(u, (await body(req)).user);
+    const r = await q("UPDATE friends SET status = 'ok' WHERE a = ? AND b = ? AND status = 'pending'", [o.id, u.id]);
+    if (!r.affectedRows) fail(404, "no_request");
+    town?.notify(o.id, { t: "friend_ok", user: u.username });
+    return { status: "friend" };
+  },
+
+  /** Tolak permintaan, batal permintaan sendiri, atau buang kawan. */
+  "POST /api/friends/remove": async (req) => {
+    const u = await player(req);
+    const o = await otherPlayer(u, (await body(req)).user);
+    await q("DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)", [u.id, o.id, o.id, u.id]);
+    return { ok: true };
+  },
+
   "POST /api/pet/reset": async (req) => {
     const u = await player(req);
     const { password } = await body(req);
