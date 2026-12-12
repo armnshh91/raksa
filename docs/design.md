@@ -108,7 +108,7 @@ Pet naik level dengan EXP daripada training, battle dan penjagaan yang baik. Bil
 | Sehari tanpa care mistake | Bonus 50 | – | Sekali sehari |
 | Tidur dengan lampu ditutup | – | Penuh semula | Lampu dibiarkan = care mistake |
 
-Tenaga maksimum 100 dan pulih 12 setiap jam semasa pet berjaga (kira-kira 270 sehari, cukup untuk rancangan pemain aktif). EXP tambahan tidak dijual, supaya battle antara kawan kekal adil; yang dijual hanya kostum.
+Tenaga maksimum 100 dan pulih 30 setiap jam (+1 setiap 2 minit) semasa pet berjaga; tidur dengan lampu ditutup = penuh semula. EXP tambahan tidak dijual, supaya battle antara kawan kekal adil; yang dijual hanya kostum.
 
 **Jagaan dan EXP:** Setiap care mistake (lambat bagi makan, tak bersihkan najis, lampu tak ditutup) kurangkan EXP 10% selama 24 jam, paling rendah 50%. Jadi pemain yang cuai tetap sampai ke bentuk yang sama, cuma ambil masa lebih lama.
 

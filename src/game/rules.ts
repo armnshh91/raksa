@@ -37,7 +37,7 @@ export function statsAt(base: Stats, lv: number): Stats {
 
 // ---------- Tenaga & jagaan ----------
 export const ENERGY_MAX = 100;
-export const ENERGY_REGEN_PER_HOUR = 12; // semasa berjaga
+export const ENERGY_REGEN_PER_HOUR = 30; // semasa berjaga (+1 setiap 2 minit)
 export const EXP_SOURCES = {
   training: { exp: [10, 30], energy: -20 },
   cpuWin: { exp: 40, energy: -25 }, cpuLose: { exp: 15, energy: -25 },
