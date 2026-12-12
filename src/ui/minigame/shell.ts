@@ -5,7 +5,7 @@ import { app, h } from "../dom";
 import { iconSvg } from "../icons";
 import { SCENE_W } from "../scene";
 import { frameRotated, setOrientation } from "../orientation";
-import { music, sfx } from "../sound";
+import { music, sfx, type MusicName } from "../sound";
 import { soundButton } from "../soundButton";
 import { fitWorldCanvas, pixelCanvas } from "../sprites";
 
@@ -24,9 +24,13 @@ export interface Shell {
   close(): void;
 }
 
-export function createShell(o: { title: string; counterIcon: string; hint: string; onQuit: () => void; keepLandscape?: boolean }): Shell {
+export function createShell(o: {
+  title: string; counterIcon: string; hint: string; onQuit: () => void; keepLandscape?: boolean;
+  /** Lagu semasa main, dan lagu selepas tutup (lalai: training → rumah). */
+  track?: MusicName; after?: MusicName;
+}): Shell {
   void setOrientation("landscape"); // mini-game = 16:9
-  music("game");
+  music(o.track ?? "train");
   const [cv, g] = pixelCanvas(213, SCENE_W, "scene");
   const timeFill = h("div", { class: "fill" });
   const counter = h("span", { class: "run-count" }, "0");
@@ -52,7 +56,7 @@ export function createShell(o: { title: string; counterIcon: string; hint: strin
         return { x: ((cy - r.top) / r.height) * world.size.W, y: ((r.right - cx) / r.width) * world.size.H };
       return { x: ((cx - r.left) / r.width) * world.size.W, y: ((cy - r.top) / r.height) * world.size.H };
     },
-    close() { world.stop(); root.remove(); if (!o.keepLandscape) void setOrientation("portrait"); music("home"); },
+    close() { world.stop(); root.remove(); if (!o.keepLandscape) void setOrientation("portrait"); music(o.after ?? "home"); },
   };
 }
 

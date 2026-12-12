@@ -33,7 +33,7 @@ export interface TownOptions {
 export function enterTown(pet: PetState, opts: TownOptions) {
   const onExit = opts.onExit;
   void setOrientation("landscape");
-  music("home");
+  music("town");
   const plats = platforms();
 
   // ---------- DOM ----------

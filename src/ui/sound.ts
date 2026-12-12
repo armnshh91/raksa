@@ -1,6 +1,6 @@
 // Bunyi chiptune 8-bit disintesis terus dengan Web Audio: tiada fail audio, saiz kecil, sesuai gaya pixel.
 // - sfx(nama): kesan bunyi pendek.
-// - music("home" | "game" | null): gelung muzik latar yang perlahan.
+// - music("title" | "home" | "town" | "train" | "pvp" | null): gelung muzik latar ringkas (chiptune).
 // - Tetapan bisu disimpan dalam localStorage. Audio hanya dimulakan selepas sentuhan pertama (syarat pelayar).
 
 type Wave = OscillatorType;
@@ -76,9 +76,9 @@ function tone(o: { f: number; to?: number; dur: number; wave?: Wave; vol?: numbe
 
 let noiseBuf: AudioBuffer | null = null;
 /** Hingar (letupan, pukulan, bersih). Penapis lulus-rendah untuk warna bunyi. */
-function noise(o: { dur: number; vol?: number; at?: number; cutoff?: number; cutTo?: number }) {
-  const c = ac();
-  if (!c || !sfxBus || c.state !== "running") return;
+function noise(o: { dur: number; vol?: number; at?: number; cutoff?: number; cutTo?: number; bus?: GainNode | null; hp?: number }) {
+  const c = ac(); const bus = o.bus ?? sfxBus;
+  if (!c || !bus || c.state !== "running") return;
   if (!noiseBuf) {
     noiseBuf = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -92,7 +92,8 @@ function noise(o: { dur: number; vol?: number; at?: number; cutoff?: number; cut
   const g = c.createGain();
   g.gain.setValueAtTime(o.vol ?? 0.6, t0);
   g.gain.exponentialRampToValueAtTime(0.0008, t0 + o.dur);
-  src.connect(lp).connect(g).connect(sfxBus);
+  if (o.hp) { const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = o.hp; src.connect(hp).connect(lp).connect(g).connect(bus); }
+  else src.connect(lp).connect(g).connect(bus);
   src.start(t0); src.stop(t0 + o.dur + 0.02);
 }
 
@@ -109,13 +110,15 @@ const N: Record<string, number> = {};
 
 // ---------- Kesan bunyi ----------
 export type Sfx =
-  | "tap" | "error" | "feed" | "snack" | "clean" | "rain" | "shake" | "plop" | "lightOff" | "lightOn" | "medicine" | "pet" | "levelUp"
+  | "tap" | "error" | "ok" | "welcome" | "feed" | "snack" | "clean" | "rain" | "shake" | "plop" | "lightOff" | "lightOn" | "medicine" | "pet" | "levelUp"
   | "hatch" | "crack" | "evolve" | "select"
   | "count" | "go" | "jump" | "star" | "bump" | "result"
   | "punch" | "crit" | "whiff" | "shot" | "block" | "stun" | "superReady" | "super" | "ko" | "warn";
 
 const SFX: Record<Sfx, () => void> = {
   tap: () => tone({ f: 880, dur: 0.05, vol: 0.5 }),
+  ok: () => arp([N.C6, N.G6], 0.06, "square", 0.5),
+  welcome: () => arp([N.C5, N.E5, N.G5, N.C6, N.E6], 0.07, "triangle", 0.7),
   select: () => arp([N.E5, N.A5], 0.05, "square", 0.6),
   error: () => { tone({ f: 220, dur: 0.12, vol: 0.6 }); tone({ f: 165, dur: 0.18, vol: 0.6, at: 0.1 }); },
   feed: () => { [0, 0.16, 0.32].forEach((at) => { tone({ f: 330, to: 200, dur: 0.07, vol: 0.7, at }); noise({ dur: 0.05, vol: 0.25, at, cutoff: 1800 }); }); },
@@ -159,42 +162,71 @@ export function sfx(name: Sfx) {
 }
 
 // ---------- Muzik latar ----------
-// Corak 16 langkah (nota lagu | bass), 'r' = rehat. Tempo perlahan & lembut supaya tak meletihkan.
-type Track = { bpm: number; lead: string[]; bass: string[]; leadWave: Wave };
-const TRACKS: Record<"home" | "game", Track> = {
-  home: { // santai, pentatonik kampung
-    bpm: 92, leadWave: "triangle",
-    lead: ["E5", "r", "G5", "A5", "r", "G5", "E5", "r", "D5", "r", "E5", "G5", "r", "E5", "D5", "r",
-           "C5", "r", "D5", "E5", "r", "G5", "E5", "r", "D5", "r", "C5", "A4", "r", "r", "C5", "r"],
-    bass: ["C3", "r", "r", "r", "G3", "r", "r", "r", "A2", "r", "r", "r", "E3", "r", "r", "r",
-           "F3", "r", "r", "r", "C3", "r", "r", "r", "G2", "r", "r", "r", "C3", "r", "r", "r"],
+// Corak nota 1/8 (lagu | bass), 'r' = rehat. Ringkas, mudah diingat, gelung tanpa henti.
+// drum: "x" = kick, "h" = hi-hat, "s" = snare, "." = kosong (ikut panjang corak sendiri).
+type Track = { bpm: number; lead: string[]; bass: string[]; leadWave: Wave; bassHold?: number; leadVol?: number; drum?: string };
+const p = (s: string) => s.trim().split(/\s+/);
+const TRACKS = {
+  title: { // skrin daftar & log masuk: riang, mengundang
+    bpm: 104, leadWave: "triangle", bassHold: 1.8, leadVol: 0.6,
+    lead: p(`C5 r E5 G5 r A5 G5 r  E5 r D5 C5 r D5 E5 r  F5 r A5 C6 r A5 G5 r  E5 r G5 D5 r r r r
+             C5 r E5 G5 r A5 G5 r  C6 r B5 A5 r G5 E5 r  F5 r E5 D5 r C5 D5 r  C5 r r r r r r r`),
+    bass: p(`C3 r G3 r C3 r G3 r  A2 r E3 r A2 r E3 r  F2 r C3 r F2 r C3 r  G2 r D3 r G2 r B2 r
+             C3 r G3 r C3 r G3 r  A2 r E3 r A2 r E3 r  F2 r C3 r G2 r D3 r  C3 r G2 r C3 r r r`),
+    drum: "x . h . s . h .",
   },
-  game: { // laju & bersemangat
-    bpm: 140, leadWave: "square",
-    lead: ["A4", "C5", "E5", "A5", "G5", "E5", "C5", "E5", "F5", "A5", "C6", "A5", "G5", "E5", "D5", "E5",
-           "A4", "C5", "E5", "A5", "B5", "G5", "E5", "G5", "A5", "r", "E5", "r", "A5", "r", "r", "r"],
-    bass: ["A2", "r", "A3", "r", "A2", "r", "A3", "r", "F2", "r", "F3", "r", "G2", "r", "G3", "r",
-           "A2", "r", "A3", "r", "E2", "r", "E3", "r", "A2", "r", "A3", "r", "A2", "A2", "A3", "r"],
+  home: { // rumah: santai, pentatonik kampung
+    bpm: 92, leadWave: "triangle", bassHold: 3.5,
+    lead: p(`E5 r G5 A5 r G5 E5 r  D5 r E5 G5 r E5 D5 r  C5 r D5 E5 r G5 E5 r  D5 r C5 A4 r r C5 r`),
+    bass: p(`C3 r r r G3 r r r  A2 r r r E3 r r r  F3 r r r C3 r r r  G2 r r r C3 r r r`),
   },
-};
-let wanted: keyof typeof TRACKS | null = null;
-let playing: keyof typeof TRACKS | null = null;
+  town: { // bandar: melompat, ramah
+    bpm: 116, leadWave: "square", bassHold: 0.9, leadVol: 0.38,
+    lead: p(`G4 r B4 D5 r B4 G5 r  E5 r D5 B4 r G4 A4 r  C5 r E5 G5 r E5 C5 r  D5 r F#5 A5 r F#5 D5 r
+             G4 r B4 D5 r G5 B5 r  A5 r G5 E5 r C5 E5 r  D5 r B4 G4 r A4 B4 r  G4 r r r D5 r G4 r`),
+    bass: p(`G2 r D3 r G2 r D3 r  E2 r B2 r E2 r B2 r  C3 r G3 r C3 r G3 r  D3 r A3 r D3 r F#3 r
+             G2 r D3 r G2 r D3 r  A2 r E3 r A2 r E3 r  D3 r A2 r D3 r F#2 r  G2 r D3 r G2 r r r`),
+    drum: "x . h . h . h .",
+  },
+  train: { // training & battle CPU: laju & bersemangat
+    bpm: 140, leadWave: "square", bassHold: 0.9,
+    lead: p(`A4 C5 E5 A5 G5 E5 C5 E5  F5 A5 C6 A5 G5 E5 D5 E5  A4 C5 E5 A5 B5 G5 E5 G5  A5 r E5 r A5 r r r`),
+    bass: p(`A2 r A3 r A2 r A3 r  F2 r F3 r G2 r G3 r  A2 r A3 r E2 r E3 r  A2 r A3 r A2 A2 A3 r`),
+    drum: "x . h . s . h .",
+  },
+  pvp: { // PvP: tegang, minor, dram penuh
+    bpm: 158, leadWave: "sawtooth", bassHold: 0.8, leadVol: 0.32,
+    lead: p(`E5 r E5 G5 r E5 D5 r  E5 r B4 r D5 r E5 r  C5 r C5 E5 r C5 B4 r  C5 r G4 r B4 r C5 r
+             E5 r E5 G5 r A5 G5 r  B5 r A5 G5 r E5 D5 r  E5 G5 A5 B5 r A5 G5 r  E5 r r r E4 r r r`),
+    bass: p(`E2 E3 E2 E3 E2 E3 E2 E3  E2 E3 E2 E3 D2 D3 D2 D3  C2 C3 C2 C3 C2 C3 C2 C3  B2 B2 B2 B2 D2 D3 D2 D3
+             E2 E3 E2 E3 E2 E3 E2 E3  G2 G3 G2 G3 A2 A3 A2 A3  C3 C3 B2 B2 A2 A2 G2 G2  E2 r E2 r E2 r r r`),
+    drum: "x h s h x x s h",
+  },
+} satisfies Record<string, Track>;
+export type MusicName = keyof typeof TRACKS;
+let wanted: MusicName | null = null;
+let playing: MusicName | null = null;
 let timer = 0, stepIdx = 0, nextAt = 0;
 
-function startMusic(name: keyof typeof TRACKS) {
+function startMusic(name: MusicName) {
   const c = ac();
   if (!c || c.state !== "running") return; // tunggu sentuhan pertama (initSound)
   stopMusic();
   playing = name; stepIdx = 0; nextAt = c.currentTime + 0.1;
-  const tr = TRACKS[name];
+  const tr: Track = TRACKS[name];
+  const drum = tr.drum ? tr.drum.trim().split(/\s+/) : null;
   const stepDur = 60 / tr.bpm / 2; // not 1/8
   const schedule = () => { // jadual sedikit ke depan supaya tak tersekat bila bingkai lambat
     if (!ctx || playing !== name) return;
     while (nextAt < ctx.currentTime + 0.25) {
       const at = nextAt - ctx.currentTime;
       const l = tr.lead[stepIdx % tr.lead.length], b = tr.bass[stepIdx % tr.bass.length];
-      if (l !== "r") tone({ f: N[l], dur: stepDur * 0.9, wave: tr.leadWave, vol: 0.55, at, bus: musicBus });
-      if (b !== "r") tone({ f: N[b], dur: stepDur * (name === "home" ? 3.5 : 0.9), wave: "triangle", vol: 0.9, at, bus: musicBus });
+      if (l !== "r") tone({ f: N[l], dur: stepDur * 0.9, wave: tr.leadWave, vol: tr.leadVol ?? 0.55, at, bus: musicBus });
+      if (b !== "r") tone({ f: N[b], dur: stepDur * (tr.bassHold ?? 0.9), wave: "triangle", vol: 0.9, at, bus: musicBus });
+      const d = drum?.[stepIdx % drum.length];
+      if (d === "x") tone({ f: 150, to: 45, dur: 0.12, wave: "sine", vol: 1.1, at, bus: musicBus });
+      else if (d === "s") noise({ dur: 0.09, vol: 0.45, cutoff: 6000, hp: 900, at, bus: musicBus });
+      else if (d === "h") noise({ dur: 0.03, vol: 0.22, cutoff: 12000, hp: 6000, at, bus: musicBus });
       stepIdx++; nextAt += stepDur;
     }
   };
@@ -204,7 +236,7 @@ function startMusic(name: keyof typeof TRACKS) {
 function stopMusic() { clearInterval(timer); playing = null; }
 
 /** Tukar muzik latar. null = senyap. Selamat dipanggil sebelum audio dibuka kunci. */
-export function music(name: keyof typeof TRACKS | null) {
+export function music(name: MusicName | null) {
   wanted = name;
   if (name === playing) return;
   if (!name) { stopMusic(); return; }

@@ -98,7 +98,8 @@ export function playBattle(o: {
       });
     }
 
-    const shell = createShell({ title: R ? t("pvp.title") : t("battle.title"), counterIcon: "⏱", hint: t("battle.hint", { name: foeName }), onQuit: () => finish(true), keepLandscape: !!R });
+    const shell = createShell({ title: R ? t("pvp.title") : t("battle.title"), counterIcon: "⏱", hint: t("battle.hint", { name: foeName }), onQuit: () => finish(true), keepLandscape: !!R,
+      ...(R ? { track: "pvp" as const, after: "town" as const } : {}) });
     const { root, g, banner, hint, timeFill } = shell;
     shell.counter.textContent = String(Math.ceil(ROUND_MS / 1000));
 

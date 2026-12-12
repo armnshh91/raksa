@@ -5,10 +5,12 @@ import { t, type TextKey } from "../i18n";
 import { admin, type AdminReport, type AdminSettings, type AdminSummary, type AdminUser } from "../net/api";
 import { h, mount, toast } from "./dom";
 import { errText } from "./errors";
+import { music } from "./sound";
 
 type Tab = "pending" | "active" | "suspended" | "reports" | "settings";
 
 export function showAdmin(o: { username: string; logout: () => void }) {
+  music(null);
   let tab: Tab = "pending";
   let summary: AdminSummary | null = null;
   const chips = h("div", { class: "adm-chips" });

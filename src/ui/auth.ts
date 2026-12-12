@@ -6,11 +6,13 @@ import {
 import { h, mount } from "./dom";
 import { errCode, errText } from "./errors";
 import { installCard } from "./install";
+import { music, sfx } from "./sound";
 
 const logo = () => h("img", { class: "logo", src: "/brand/raksa-logo.svg", alt: "RAKSA" });
 
 /** Halaman pertama: Daftar (pemain baru). Pemain lama tekan "Log in". Main hanya selepas login. */
 export function showAuth(start: "login" | "register" = "register", notice = "") {
+  music("title");
   let mode = start;
   const username = h("input", { type: "text", maxlength: 20, autocomplete: "username", placeholder: t("auth.username") });
   const userHint = h("p", { class: "small muted" }, t("name.hint"));
@@ -35,7 +37,7 @@ export function showAuth(start: "login" | "register" = "register", notice = "") 
     username.required = reg; pass2.required = reg;
     info.textContent = ""; resend.hidden = true;
   };
-  switchBtn.onclick = () => setMode(mode === "login" ? "register" : "login");
+  switchBtn.onclick = () => { sfx("tap"); setMode(mode === "login" ? "register" : "login"); };
   setMode(start);
   if (notice) info.textContent = notice;
 
@@ -58,18 +60,21 @@ export function showAuth(start: "login" | "register" = "register", notice = "") 
     info.textContent = ""; resend.hidden = true;
     const mail = email.value.trim();
     if (mode === "register") {
-      if (!USERNAME_RE.test(username.value.trim())) { info.textContent = t("name.invalid"); return; }
-      if (pass.value !== pass2.value) { info.textContent = t("auth.mismatch"); return; }
+      if (!USERNAME_RE.test(username.value.trim())) { sfx("error"); info.textContent = t("name.invalid"); return; }
+      if (pass.value !== pass2.value) { sfx("error"); info.textContent = t("auth.mismatch"); return; }
     }
+    sfx("tap");
     submit.disabled = true;
     try {
-      if (mode === "login") await signIn(mail, pass.value); // berjaya → onAuth dalam main.ts teruskan
+      if (mode === "login") { await signIn(mail, pass.value); sfx("welcome"); } // berjaya → onAuth dalam main.ts teruskan
       else {
         const how = await signUp(mail, pass.value, username.value.trim());
+        sfx("welcome");
         if (how === "approval") return showPending(username.value.trim());
         if (how === "email") return showCheckEmail(mail);
       }
     } catch (err) {
+      sfx("error");
       info.textContent = errText(err);
       if (errCode(err) === "not_verified") resend.hidden = false;
     } finally {
