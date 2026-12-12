@@ -325,3 +325,20 @@ main.screen > .install-card { align-self: stretch; width: auto; max-width: none;
 .pvp-wait { animation: pvpBlink 1.2s steps(2) infinite; text-align: center; }
 @keyframes pvpBlink { 50% { opacity: .4; } }
 .town-log p.pvp-line { cursor: pointer; pointer-events: auto; color: #FFD84A; font-weight: 700; }
+
+/* Phone (sentuh / skrin landskap rendah): landskap PENUH skrin, tiada bingkai "phone dalam phone". */
+@media (pointer: coarse), (orientation: landscape) and (max-height: 540px) {
+  html[data-orient="landscape"] #app {
+    width: 100vw; height: 100dvh; aspect-ratio: auto; max-width: none;
+    border: 0; border-radius: 0; box-shadow: none;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  html[data-orient="landscape"] #app { width: 100dvh; height: 100vw; }
+}
+/* Butang bandar lebih kecil & sedikit lut sinar supaya pemandangan tak terlindung */
+html[data-orient="landscape"] .town-controls .mg-btn { min-width: 52px; padding: 4px 6px 2px; opacity: .92; }
+html[data-orient="landscape"] .town-controls .mg-btn svg { width: 22px; height: 22px; }
+html[data-orient="landscape"] .town-controls .mg-btn.pad { min-width: 50px; padding: 8px 4px; }
+html[data-orient="landscape"] .town-controls .mg-btn.pad svg { width: 28px; height: 28px; }
+html[data-orient="landscape"] .town-controls .mg-btn span { font-size: 9px; }

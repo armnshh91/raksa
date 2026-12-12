@@ -6,7 +6,7 @@ import {
   ARENA_W, cpuInput, createBattle, ROUND_MS, stepBattle, timeLeft,
   type BattleEventType, type BattleState, type FighterSpec, type Side,
 } from "../../game/battle";
-import { creature, CREATURES, type PetState } from "../../game/pet";
+import { creature, CREATURES, petName, type PetState } from "../../game/pet";
 import { specFor } from "../../game/pvpCore";
 import type { Stage } from "../../game/rules";
 import { STAGE_RANGE } from "../../game/rules";
@@ -64,7 +64,7 @@ export function playBattle(o: {
     const foe = o.opponent ?? pickOpponent(o.pet);
     const s: BattleState = createBattle(mine, foe);
     const me = s.f[0];
-    const myName = R?.myName ?? creature(mine.id).name, foeName = R?.foeName ?? foe.name;
+    const myName = R?.myName ?? petName(o.pet), foeName = R?.foeName ?? foe.name;
     let forfeit = false;
 
     // --- PvP: keadaan dari server. Cermin bila aku sisi 1 supaya aku sentiasa di kiri. ---

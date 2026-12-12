@@ -63,7 +63,8 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     h("div", { class: "mg-group acts" }, bPvp, bChat, bDown, bJump));
   const root = h("div", { class: "runner town" }, cv, layer, hud, log, h("div", { class: "spacer" }), hint, chatForm, controls);
   app().append(root);
-  const world = fitWorldCanvas(cv, g, app(), TOWN.height);
+  // Zum supaya seluruh tinggi bandar + ruang HUD (atas) & butang (bawah) muat: tak rasa sempit.
+  const world = fitWorldCanvas(cv, g, app(), TOWN.height, TOWN.height + 44);
   setTimeout(() => hint.classList.add("fade"), 5000);
 
   // ---------- Pemain ----------

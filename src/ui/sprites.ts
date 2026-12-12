@@ -59,12 +59,17 @@ export function drawSprite(
  * (potret: lebar; landskap: tinggi), supaya pet sama besar dalam kedua-dua orientasi.
  * Guna saiz susun atur (clientWidth/Height), bukan getBoundingClientRect, supaya putaran CSS tak mengganggu.
  */
-export function fitWorldCanvas(cv: HTMLCanvasElement, g: CanvasRenderingContext2D, box: HTMLElement, targetShort: number) {
+/**
+ * `minShort`: jika diberi, pilih skala integer terbesar yang masih tunjuk sekurang-kurangnya `minShort` piksel dunia
+ * pada sisi pendek (contoh bandar: tinggi dunia + ruang HUD/butang). Jika tidak, skala terdekat dengan `targetShort`.
+ */
+export function fitWorldCanvas(cv: HTMLCanvasElement, g: CanvasRenderingContext2D, box: HTMLElement, targetShort: number, minShort?: number) {
   const size = { W: targetShort, H: Math.round(targetShort * 16 / 9), k: 1 };
   const fit = () => {
     const w = box.clientWidth, hgt = box.clientHeight;
     if (!w) return;
-    const k = Math.max(1, Math.round(Math.min(w, hgt) / targetShort));
+    const short = Math.min(w, hgt);
+    const k = Math.max(1, minShort ? Math.floor(short / minShort) : Math.round(short / targetShort));
     size.k = k; size.W = Math.ceil(w / k); size.H = Math.ceil(hgt / k);
     cv.width = size.W; cv.height = size.H;
     g.imageSmoothingEnabled = false;
