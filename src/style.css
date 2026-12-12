@@ -286,7 +286,7 @@ html[data-orient="landscape"] .run-score { font-size: 24px; }
 .town-controls .mg-btn.off { opacity: .55; }
 .town-hud .chip { font-size: 10px; }
 .town-card .row { gap: 8px; justify-content: center; }
-html[data-orient="landscape"] .town-log, html[data-orient="landscape"] .town-chat { bottom: 74px; }
+html[data-orient="landscape"] .town-log, html[data-orient="landscape"] .town-chat { bottom: 100px; }
 html[data-orient="landscape"] .run-hud.town-hud { width: auto; }
 
 /* Pasang app */
@@ -336,12 +336,6 @@ main.screen > .install-card { align-self: stretch; width: auto; max-width: none;
 @media (pointer: coarse) and (orientation: portrait) {
   html[data-orient="landscape"] #app { width: 100dvh; height: 100vw; }
 }
-/* Butang bandar lebih kecil & sedikit lut sinar supaya pemandangan tak terlindung */
-html[data-orient="landscape"] .town-controls .mg-btn { min-width: 52px; padding: 4px 6px 2px; opacity: .92; }
-html[data-orient="landscape"] .town-controls .mg-btn svg { width: 22px; height: 22px; }
-html[data-orient="landscape"] .town-controls .mg-btn.pad { min-width: 50px; padding: 8px 4px; }
-html[data-orient="landscape"] .town-controls .mg-btn.pad svg { width: 28px; height: 28px; }
-html[data-orient="landscape"] .town-controls .mg-btn span { font-size: 9px; }
 
 /* Game: tiada zoom (double-tap / pinch). Butang game dikawal pointerdown sepenuhnya. */
 html, body, #app { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
@@ -392,3 +386,15 @@ html[data-orient="landscape"] .runner.town > .vkb.text .vk-row { gap: 3px; }
 html[data-orient="landscape"] .pvp-panel.wide { width: min(94%, 640px); max-width: 640px; }
 html[data-orient="landscape"] .pvp-cols { grid-template-columns: 1fr 1fr; align-items: start; }
 html[data-orient="landscape"] .pvp-panel .vkb.digits .vk { height: 32px; }
+
+/* Butang besar & senang tekan (bandar, training, battle, PvP) walaupun watak kecil */
+html[data-orient="landscape"] .mg-controls { bottom: max(8px, env(safe-area-inset-bottom)); }
+html[data-orient="landscape"] .mg-group { gap: 10px; }
+html[data-orient="landscape"] .mg-btn { min-width: 76px; min-height: 64px; padding: 6px 8px 4px; }
+html[data-orient="landscape"] .mg-btn svg { width: 34px; height: 34px; }
+html[data-orient="landscape"] .mg-btn span { font-size: 12px; }
+html[data-orient="landscape"] .mg-btn.pad { min-width: 72px; min-height: 72px; padding: 10px 6px; }
+html[data-orient="landscape"] .mg-btn.pad svg { width: 44px; height: 44px; }
+html[data-orient="landscape"] .mg-btn.big-btn { min-width: 112px; min-height: 80px; }
+html[data-orient="landscape"] .mg-btn.big-btn svg { width: 48px; height: 48px; }
+html[data-orient="landscape"] .mg-btn.super-btn { min-width: 84px; }

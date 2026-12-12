@@ -17,7 +17,7 @@ import { countdown, createShell, drawNumber, showResult } from "./shell";
 const ELEM = eggsData.color as Record<string, string>;
 const INK = "#1E1B16";
 /** Kedalaman jalan di bawah tanah arena (ruang untuk butang). */
-const FLOOR = 42;
+const FLOOR = 48;
 
 export interface ArenaFighterInfo { spec: FighterSpec; name: string; user: string; team: Team }
 type Snap = {
@@ -110,7 +110,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
 
     const me = s.f[R.me];
     const ctl = createFightControls(shell.controls, { canBlock: me.canBlock, canDown: true, onQuit: () => finish(true) });
-    shell.controls.classList.add("town-controls", "arena-controls");
+    shell.controls.classList.add("arena-controls");
 
     // --- Aset ---
     const imgs: (HTMLImageElement | null)[] = s.f.map(() => null);
