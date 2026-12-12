@@ -1,3 +1,4 @@
+import { resetZoom } from "./noZoom";
 // Orientasi bingkai: rumah & menu = potret 9:16; mini-game & bandar = landskap 16:9.
 // 1) Cuba kunci orientasi sebenar peranti (Android: perlu skrin penuh; pemain sudah tekan butang, jadi dibenarkan).
 // 2) Jika tak boleh (iOS, desktop), CSS putar bingkai 90° bila tingkap masih potret: pemain cuma pusing telefon.
@@ -42,6 +43,7 @@ export async function setOrientation(o: Orient): Promise<void> {
   const root = document.documentElement;
   if (orientation() === o && root.dataset.orient) return;
   root.dataset.orient = o;
+  resetZoom();
   const so = screen.orientation as LockableOrientation | undefined;
   const touch = matchMedia("(pointer: coarse)").matches;
   if (!so?.lock || !touch) return; // desktop: bingkai CSS sahaja
