@@ -260,8 +260,8 @@ function tick(s: PetState, t: number) {
     return;
   }
 
-  // Berjaga.
-  s.energy = Math.min(ENERGY_MAX, s.energy + ENERGY_REGEN_PER_HOUR / 60);
+  // Berjaga. Dikejut dalam waktu tidur = mengantuk: tenaga tak pulih sehingga tidur semula.
+  if (!(hourSleep && woke)) s.energy = Math.min(ENERGY_MAX, s.energy + ENERGY_REGEN_PER_HOUR / 60);
 
   if (++s.timers.hunger >= care.hungerEveryMin) { s.hunger = Math.max(0, s.hunger - 1); s.timers.hunger = 0; }
   const happyRate = s.day.trained ? care.happyEveryMin : care.happyNoTrainEveryMin;

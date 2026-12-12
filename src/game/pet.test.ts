@@ -93,6 +93,7 @@ describe("tidur", () => {
     expect(r.state.energy).toBeCloseTo(p.energy - 20, 5);
     const late = catchUp(r.state, at(23, 59));
     expect(late.asleep).toBe(false); // masih berjaga
+    expect(late.energy).toBeCloseTo(r.state.energy, 5); // mengantuk: tenaga tak pulih semasa dikejut
     const back = catchUp(late, at(24, 2));
     expect(back.asleep).toBe(true); // tidur semula selepas 2 jam
     expect(back.sleepDebtMin).toBeGreaterThanOrEqual(119); // ~2 jam (sempadan tick)
