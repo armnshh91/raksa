@@ -404,3 +404,5 @@ html[data-orient="landscape"] .mg-btn.super-btn { min-width: 84px; }
 .dex-atk.range { background: #D6EEFB; }
 .dex-cell .dex-atk { margin-top: 2px; }
 .dex-detail .row.tight { gap: 6px; align-items: center; flex-wrap: wrap; }
+.dex-body h3 .dex-lv { margin-left: 6px; font: 600 10px var(--text); color: #6B6357; letter-spacing: 0; text-transform: none; }
+.dex-evo { color: #8C5A00; font-weight: 700; }

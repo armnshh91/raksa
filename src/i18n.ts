@@ -336,6 +336,11 @@ const en = {
   "town.err.pvp_team_full": "That team is full.",
   "battle.arenaHint": "Jump onto the planks! ↓ drops down. Beat {name}!",
   "home.evoWait": "EXP full! Ready to evolve in {time}",
+  "dex.lvRange": "Lv{lo}–{hi}",
+  "dex.evolveAt": "Evolves at Lv{lv}",
+  "dex.minDays": "(min {n} days)",
+  "dex.minDay1": "(min 1 day)",
+  "dex.maxLv": "Max Lv{lv}",
   "err.generic": "Something went wrong: {msg}",
 };
 export type TextKey = keyof typeof en;
@@ -587,6 +592,11 @@ const ms: Record<TextKey, string> = {
   "town.err.pvp_team_full": "Pasukan tu dah penuh.",
   "battle.arenaHint": "Lompat ke atas papan! ↓ untuk turun. Kalahkan {name}!",
   "home.evoWait": "EXP penuh! Boleh evolve dalam {time}",
+  "dex.lvRange": "Lv{lo}–{hi}",
+  "dex.evolveAt": "Evolve pada Lv{lv}",
+  "dex.minDays": "(min {n} hari)",
+  "dex.minDay1": "(min 1 hari)",
+  "dex.maxLv": "Maks Lv{lv}",
   "err.generic": "Ada masalah: {msg}",
 };
 
@@ -838,6 +848,11 @@ const id: Record<TextKey, string> = {
   "town.err.pvp_team_full": "Tim itu sudah penuh.",
   "battle.arenaHint": "Lompat ke atas papan! ↓ untuk turun. Kalahkan {name}!",
   "home.evoWait": "EXP penuh! Bisa berevolusi dalam {time}",
+  "dex.lvRange": "Lv{lo}–{hi}",
+  "dex.evolveAt": "Berevolusi di Lv{lv}",
+  "dex.minDays": "(min {n} hari)",
+  "dex.minDay1": "(min 1 hari)",
+  "dex.maxLv": "Maks Lv{lv}",
   "err.generic": "Ada masalah: {msg}",
 };
 
