@@ -49,7 +49,7 @@ Tiada bentuk gagal. Jagaan hanya menentukan berapa laju pet naik level: pemain y
 | --- | --- | --- |
 | Bayi → Kecil | Capai Lv6 | A (laluan Serang) atau B (laluan Tahan) |
 | Kecil → Remaja | Capai Lv20 | A atau B lagi. Jenis Remaja: AA Penyerang, AB Seimbang, BA Pejuang, BB Kebal |
-| Remaja → Dewasa | Capai Lv26 | A atau B lagi. 8 bentuk dewasa; jenisnya berbeza ikut telur (lihat tab Stat watak) |
+| Remaja → Dewasa | Capai Lv35 | A atau B lagi. 8 bentuk dewasa; jenisnya berbeza ikut telur (lihat tab Stat watak) |
 
 Sebelum memilih, game tunjuk siluet dan jenis kedua-dua bentuk, supaya pemain tahu apa yang dipilih.
 
@@ -59,7 +59,7 @@ Sebelum memilih, game tunjuk siluet dan jenis kedua-dua bentuk, supaya pemain ta
 2. Care mistakes tidak menentukan bentuk. Setiap care mistake kurangkan EXP 10% selama 24 jam, paling rendah 50%.
 3. Overfeed dan ganggu tidur menambah berat dan risiko sakit.
 4. Pet yang sakit tidak dapat EXP sehingga diberi ubat. Pet tidak pernah mati.
-5. Bentuk dewasa terus naik level hingga Lv40. Pemain boleh tetaskan telur baru bila-bila masa untuk cuba laluan lain.
+5. Bentuk dewasa terus naik level hingga Lv50. Pemain boleh tetaskan telur baru bila-bila masa untuk cuba laluan lain.
 6. Setiap bentuk dewasa yang pernah dicapai disimpan dalam Ensiklopedia akaun pemain.
 7. Battle untuk MVP ialah lawan CPU. Battle dengan kawan (gaya Street Fighter, melalui kod bilik) datang di fasa 3, dikira di server.
 
@@ -91,10 +91,10 @@ Pet naik level dengan EXP daripada training, battle dan penjagaan yang baik. Bil
 | --- | --- | --- | --- | --- |
 | Bayi | 1–5 | Lv6 (pilih A atau B) | Kurang 1 jam | Hari pertama |
 | Kecil | 6–19 | Lv20 (pilih A atau B), minimum 1 hari sebagai Kecil | Kira-kira 2–3 hari | Kira-kira 6–7 hari |
-| Remaja | 20–25 | Lv26 (pilih A atau B), minimum 3 hari sebagai Remaja | Kira-kira 4 hari | Kira-kira 10 hari |
-| Dewasa | 26–40 | – (level maksimum 40) | Kira-kira 2–3 minggu | Kira-kira 6–7 minggu |
+| Remaja | 20–34 | Lv35 (pilih A atau B), minimum 3 hari sebagai Remaja | Kira-kira 12 hari | Kira-kira 4 minggu |
+| Dewasa | 35–50 | – (level maksimum 50) | Kira-kira 3–4 minggu | Kira-kira 2 bulan |
 
-**Formula EXP ke level seterusnya:** 5 × level (Bayi, Lv1–5), 15 × level (Kecil, Lv6–19), 30 × level (Remaja, Lv20–25), 40 × level (Dewasa, Lv26–39). Jumlah: 75, 2 625, 4 050 dan 18 200 EXP. Selain EXP, pet mesti kekal sekurang-kurangnya 1 hari sebagai Kecil dan 3 hari sebagai Remaja sebelum evolve (`EVOLVE_MIN_STAGE_MS`). Anggaran masa di atas guna lebih kurang 1 000 EXP sehari untuk pemain aktif dan 400 EXP untuk pemain santai (tenaga pulih +1 seminit). Pengiraan penuh ada dalam spreadsheet [RAKSA stat dan simulasi battle](https://claude.ai/artifact/3ba9Ybaz3oDs1UdhadZuQ3), helaian Level dan EXP.
+**Formula EXP ke level seterusnya:** 5 × level (Bayi, Lv1–5), 15 × level (Kecil, Lv6–19), 30 × level (Remaja, Lv20–34), 40 × level (Dewasa, Lv35–49). Jumlah: 75, 2 625, 12 150 dan 25 200 EXP. Selain EXP, pet mesti kekal sekurang-kurangnya 1 hari sebagai Kecil dan 3 hari sebagai Remaja sebelum evolve (`EVOLVE_MIN_STAGE_MS`). Anggaran masa di atas guna lebih kurang 1 000 EXP sehari untuk pemain aktif dan 400 EXP untuk pemain santai (tenaga pulih +1 seminit). Pengiraan penuh ada dalam spreadsheet [RAKSA stat dan simulasi battle](https://claude.ai/artifact/3ba9Ybaz3oDs1UdhadZuQ3), helaian Level dan EXP.
 
 **Sumber EXP:**
 
@@ -112,7 +112,7 @@ Tenaga maksimum 100 dan pulih 60 setiap jam (+1 setiap minit) semasa pet berjaga
 
 **Jagaan dan EXP:** Setiap care mistake (lambat bagi makan, tak bersihkan najis, lampu tak ditutup) kurangkan EXP 10% selama 24 jam, paling rendah 50%. Jadi pemain yang cuai tetap sampai ke bentuk yang sama, cuma ambil masa lebih lama.
 
-**Level dan stat:** Dalam setiap tahap, stat bermula pada ×0.85 di level pertama tahap itu dan naik sekata ke ×1.00 di level terakhir. Angka dalam tab Stat watak ialah stat pada level terakhir (Dewasa = Lv40). Beza level beri kesan besar dalam battle, jadi pilihan "Stat disamakan" dalam bilik kawan juga samakan semua pet ke level maksimum.
+**Level dan stat:** Dalam setiap tahap, stat bermula pada ×0.85 di level pertama tahap itu dan naik sekata ke ×1.00 di level terakhir. Angka dalam tab Stat watak ialah stat pada level terakhir (Dewasa = Lv50). Beza level beri kesan besar dalam battle, jadi pilihan "Stat disamakan" dalam bilik kawan juga samakan semua pet ke level maksimum.
 
 **Pet dewasa tidak mati.** Pemain boleh simpan sehingga 3 pet dewasa dalam Kandang, untuk koleksi dan untuk dibawa ke battle. Telur baru boleh ditetaskan bila-bila masa untuk cuba laluan lain.
 

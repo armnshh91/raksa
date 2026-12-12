@@ -11,22 +11,22 @@ export interface Stats { hp: number; atk: number; def: number; spd: number }
 
 // ---------- Level & tahap ----------
 export const STAGE_RANGE: Record<Stage, [number, number]> = {
-  Bayi: [1, 5], Kecil: [6, 19], Remaja: [20, 25], Dewasa: [26, 40],
+  Bayi: [1, 5], Kecil: [6, 19], Remaja: [20, 34], Dewasa: [35, 50],
 };
-export const EVOLVE_AT = [6, 20, 26] as const; // pemain pilih A atau B
-export const MAX_LEVEL = 40;
+export const EVOLVE_AT = [6, 20, 35] as const; // pemain pilih A atau B
+export const MAX_LEVEL = 50;
 
 export function stageForLevel(lv: number): Stage {
-  if (lv < 6) return "Bayi"; if (lv < 20) return "Kecil"; if (lv < 26) return "Remaja"; return "Dewasa";
+  if (lv < 6) return "Bayi"; if (lv < 20) return "Kecil"; if (lv < 35) return "Remaja"; return "Dewasa";
 }
 /**
  * EXP untuk naik dari `lv` ke `lv+1`. Makin tinggi tahap, makin curam:
  * Bayi 5×lv (cepat), Kecil 15×lv, Remaja 30×lv, Dewasa 40×lv.
- * Jumlah: Lv1→6 = 75, Lv6→20 = 2 625, Lv20→26 = 4 050, Lv26→40 = 18 200.
+ * Jumlah: Lv1→6 = 75, Lv6→20 = 2 625, Lv20→35 = 12 150, Lv35→50 = 25 200.
  */
 export function expToNext(lv: number): number {
   if (lv >= MAX_LEVEL) return Infinity;
-  return lv < 6 ? 5 * lv : lv < 20 ? 15 * lv : lv < 26 ? 30 * lv : 40 * lv;
+  return lv < 6 ? 5 * lv : lv < 20 ? 15 * lv : lv < 35 ? 30 * lv : 40 * lv;
 }
 /** Tempoh minimum dalam satu tahap sebelum boleh evolve ke tahap seterusnya (gaya V-Pet; tak boleh dikejar dengan grind). */
 export const EVOLVE_MIN_STAGE_MS: Record<Stage, number> = {

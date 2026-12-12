@@ -13,14 +13,14 @@ Reka bentuk penuh: `docs/design.md`. Spesifikasi sprite: `docs/sprites.md`. Baca
 
 ## Data (sumber kebenaran — jangan hardcode angka dalam kod)
 - `src/data/creatures.json` — 75 watak: telur, tahap, kod laluan (`A`/`B`, contoh `ABA`), `parent`, `evolvesTo`, jenis watak, stat `base`, super, sprite.
-  `base` = stat pada level terakhir tahap itu (Dewasa = Lv40), sudah termasuk bonus telur dan pengganda tahap.
+  `base` = stat pada level terakhir tahap itu (Dewasa = Lv50), sudah termasuk bonus telur dan pengganda tahap.
 - `src/data/archetypes.json` — 6 jenis watak dan pasif.
 - `src/data/supers.json` — meter super, 10 super, kesan status, faktor jenis watak.
 - `src/data/eggs.json` — 5 telur, bonus, roda elemen, bayi setiap telur.
 - `src/game/rules.ts` — formula level, EXP, tenaga, damage. Logik game mesti fungsi tulen yang boleh diuji tanpa UI.
 
 ## Peraturan game yang TIDAK boleh dilanggar
-- **Tiada bentuk buruk/gagal.** Setiap evolve (Lv6, Lv20, Lv26) pemain pilih A (laluan Serang) atau B (laluan Tahan); semua bentuk sama kuat.
+- **Tiada bentuk buruk/gagal.** Setiap evolve (Lv6, Lv20, Lv35) pemain pilih A (laluan Serang) atau B (laluan Tahan); semua bentuk sama kuat.
 - Kurang jaga = EXP lambat sahaja (care mistake: −10% EXP selama 24 jam, paling rendah 50%). **Pet tidak mati.** Sakit = EXP berhenti sampai diberi ubat.
 - Offline catch-up: kira dari `lastSeen` dengan `step(state, dt)` yang sama untuk live dan catch-up. Server boleh betulkan jam peranti.
 - EXP tidak dijual. Hanya kostum dijual (harga tetap, **tiada gacha/loot box**).

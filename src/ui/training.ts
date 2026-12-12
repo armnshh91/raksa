@@ -82,7 +82,7 @@ function devStandIn(pet: PetState): PetState {
   const id = new URLSearchParams(location.search).get("as");
   const c = id ? CREATURES.find((x) => x.id === id) : undefined;
   if (!c) return pet;
-  const minLevel: Record<string, number> = { Bayi: 1, Kecil: 6, Remaja: 20, Dewasa: 26 };
+  const minLevel: Record<string, number> = { Bayi: 1, Kecil: 6, Remaja: 20, Dewasa: 35 };
   return { ...pet, species: c.id, egg: c.egg as PetState["egg"], level: Math.max(pet.level, (minLevel[c.stage] ?? 1) + 7) };
 }
 

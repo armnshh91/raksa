@@ -12,7 +12,7 @@ const STAGE = process.env.STAGE ?? "Kecil";
 const kidsA = CREATURES.filter((c) => c.stage === STAGE && isRanged(c.id));
 const kidsB = CREATURES.filter((c) => c.stage === STAGE && !isRanged(c.id));
 const N = Number(process.env.N ?? 40);
-for (const lv of ({ Kecil: [6, 12], Remaja: [13, 25], Dewasa: [26, 40] } as Record<string, number[]>)[STAGE]) {
+for (const lv of ({ Kecil: [6, 19], Remaja: [20, 34], Dewasa: [35, 50] } as Record<string, number[]>)[STAGE]) {
   let winA = 0, winB = 0, draw = 0, ms = 0;
   let seed = 1;
   for (const a of kidsA) for (const b of kidsB) for (let n = 0; n < N; n++) {

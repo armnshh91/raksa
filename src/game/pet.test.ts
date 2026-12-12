@@ -274,8 +274,8 @@ describe("level dan evolve", () => {
     const total = (a: number, b: number) => { let n = 0; for (let lv = a; lv < b; lv++) n += expToNext(lv); return n; };
     expect(total(1, 6)).toBe(75);
     expect(total(6, 20)).toBe(2625);
-    expect(total(20, 26)).toBe(4050);
-    expect(total(26, 40)).toBe(18200);
+    expect(total(20, 35)).toBe(12150);
+    expect(total(35, 50)).toBe(25200);
   });
 
   it("Kecil perlu 1 hari & Remaja 3 hari dalam tahap itu sebelum evolve", () => {
@@ -286,7 +286,7 @@ describe("level dan evolve", () => {
     expect(evolveWaitMs(p)).toBe(24 * HOUR - (p.lastSeen - T0));
     expect(evolveReady({ ...p, lastSeen: T0 + 24 * HOUR })).toBe(true);
     p = evolve({ ...p, lastSeen: T0 + 24 * HOUR }, "A", T0 + 24 * HOUR); // Remaja
-    p = { ...p, level: 25, exp: expToNext(25) };
+    p = { ...p, level: 34, exp: expToNext(34) };
     expect(evolveReady({ ...p, lastSeen: T0 + 3 * 24 * HOUR })).toBe(false);
     expect(evolveReady({ ...p, lastSeen: T0 + 4 * 24 * HOUR })).toBe(true);
   });
@@ -303,9 +303,9 @@ describe("level dan evolve", () => {
     expect(opts.B.id).toBe(baby.evolvesTo!.B);
   });
 
-  it("laluan ABA: Lv6, Lv20, Lv26 dan bentuk dewasa ikut kod laluan; pembilang di-reset", () => {
+  it("laluan ABA: Lv6, Lv20, Lv35 dan bentuk dewasa ikut kod laluan; pembilang di-reset", () => {
     let p: PetState = { ...newPet("Ember"), counters: { ...newPet().counters, training: 9 } };
-    const steps: [number, "A" | "B", string][] = [[5, "A", "Kecil"], [19, "B", "Remaja"], [25, "A", "Dewasa"]];
+    const steps: [number, "A" | "B", string][] = [[5, "A", "Kecil"], [19, "B", "Remaja"], [34, "A", "Dewasa"]];
     for (const [lv, choice, stage] of steps) {
       p = evolve(withExp(p, lv, expToNext(lv)), choice, T0);
       expect(p.level).toBe(lv + 1);
@@ -315,15 +315,15 @@ describe("level dan evolve", () => {
     expect(p.path).toBe("ABA");
     const expected = CREATURES.find((c) => c.egg === "Ember" && c.path === "ABA")!;
     expect(p.species).toBe(expected.id);
-    expect(evolveReady(withExp(p, 40, 0))).toBe(false);
+    expect(evolveReady(withExp(p, 50, 0))).toBe(false);
   });
 
-  it("dewasa terus naik level sehingga Lv40", () => {
+  it("dewasa terus naik level sehingga Lv50", () => {
     let p = evolve(withExp(newPet(), 5, 25), "A", T0);
     p = evolve(withExp(p, 19, expToNext(19)), "A", T0);
-    p = evolve(withExp(p, 25, expToNext(25)), "A", T0);
-    p = train(withExp(p, 39, expToNext(39) - 1), 1, T0).state;
-    expect(p.level).toBe(40);
+    p = evolve(withExp(p, 34, expToNext(34)), "A", T0);
+    p = train(withExp(p, 49, expToNext(49) - 1), 1, T0).state;
+    expect(p.level).toBe(50);
     expect(p.exp).toBe(0);
   });
 });
