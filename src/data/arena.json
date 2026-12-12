@@ -46,6 +46,8 @@
   "bodyWidth": 13,
   "meleeReach": 6,
   "rangedReach": 80,
+  "rangedDamageByStage": { "Kecil": 1.0, "Remaja": 1.1, "Dewasa": 1.3 },
+  "cpuRangedHold": 0.8,
   "shotSpeed": 170,
   "airDodgeHeight": 12,
   "hitKnockback": 3,

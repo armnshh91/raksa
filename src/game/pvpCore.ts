@@ -10,7 +10,8 @@ export type { BattleInput, BattleState, FighterSpec };
 /** Spec petarung dari spesies & level (sama dengan battle CPU). */
 export function specFor(id: string, level: number): FighterSpec {
   const c = creature(id);
-  return { id: c.id, name: c.name, egg: c.egg as Egg, stage: c.stage as Stage, archetype: c.archetype as Archetype, level, base: c.base, superName: c.super };
+  return { id: c.id, name: c.name, egg: c.egg as Egg, stage: c.stage as Stage, archetype: c.archetype as Archetype, level, base: c.base, superName: c.super,
+    ...(c.attack === "range" ? { ranged: true } : {}) };
 }
 
 // Arena PvP (1v1 & 2v2, 3 tingkat)

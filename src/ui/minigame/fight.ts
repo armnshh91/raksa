@@ -60,7 +60,7 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
     const stats = statsAt(c.base, o.pet.level);
     const arch = c.archetype as Archetype;
     const a = archetypes[arch] as { passive: string; value: number; attack?: string };
-    const ranged = a.attack === "range";
+    const ranged = (c.attack ?? a.attack) === "range";
     const reach = ranged ? RANGE_REACH : REACH;
     const elem = (eggsData.color as Record<string, string>)[c.egg] ?? "#FFD84A";
     const critP = a.passive === "crit" ? a.value : 0.1;

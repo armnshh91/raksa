@@ -52,6 +52,8 @@ export const CARE = eggsData.care as unknown as Record<Egg, EggCare>;
 export interface Creature {
   id: string; name: string; egg: Egg; stage: Stage; path: string | null; parent: string | null;
   evolvesTo: { A: string; B: string } | null; archetype: string;
+  /** "range" = serang jauh walaupun archetype melee (cth. Kecil laluan A). */
+  attack?: "range";
   base: { hp: number; atk: number; def: number; spd: number };
   super: string | null; sprite: { size: number; front: string; right: string };
 }

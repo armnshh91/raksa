@@ -19,6 +19,8 @@ export interface FighterSpec {
   /** Stat `base` dari creatures.json (level terakhir tahap). */
   base: Stats;
   superName: string | null;
+  /** Serangan jauh khas watak (creatures.json → attack), cth. Kecil laluan A. Jika tiada, ikut archetype. */
+  ranged?: boolean;
 }
 
 export interface BattleInput { left: boolean; right: boolean; jump: boolean; attack: boolean; block: boolean; super: boolean }
@@ -79,7 +81,7 @@ export function makeFighter(spec: FighterSpec, side: Side): Fighter {
   const hpMax = Math.max(1, stats.hp * cfg.hpScale);
   return {
     spec, stats,
-    ranged: p.attack === "range",
+    ranged: spec.ranged ?? p.attack === "range",
     canBlock: spec.stage === "Remaja" || spec.stage === "Dewasa",
     fullSuper: spec.stage === "Dewasa" && !!spec.superName && spec.superName in supersData.supers,
     critChance: p.passive === "crit" ? p.value : cfg.baseCrit,

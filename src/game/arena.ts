@@ -105,7 +105,8 @@ function resolveHit(s: ArenaState, ai: number, di: number, rng: Rng, viaShot: bo
     attEgg: a.spec.egg, defEgg: d.spec.egg, attArch: a.spec.archetype, defArch: d.spec.archetype,
     attHpRatio: a.hp / a.hpMax, crit, rand: rng,
   });
-  if (viaShot) dmg *= cfg.rangedDamage;
+  // Peluru arena ditala ikut tahap (tools/sim/arena-kids.ts): jauh vs melee ~45–55% setiap tahap
+  if (viaShot) dmg *= (cfg.rangedDamageByStage as Record<string, number>)[a.spec.stage] ?? cfg.rangedDamage;
   if (combo) dmg *= cfg.comboMult;
   const from = Math.sign(a.x - d.x) || -d.facing;
   if (d.blockMs > 0 && d.facing === from) {
@@ -340,6 +341,8 @@ export function arenaCpuInput(s: ArenaState, i: number, dt: number, rng: Rng): A
     if (level) {
       const desired = me.ranged ? 50 : cfg.meleeReach - 2;
       ai.goal = op.x - dir * (desired + cfg.bodyWidth);
+      // Jenis jauh: dalam jarak tembak, berdiri & tembak (berundur hanya bila musuh terlalu rapat & kadang-kadang)
+      if (me.ranged && dist > 24 && dist < cfg.rangedReach - 10 && rng() < cfg.cpuRangedHold) ai.goal = me.x;
       if (me.hp / me.hpMax < 0.25 && rng() < 0.3) ai.goal = me.x - dir * 40;
     } else if (op.y > me.y) {
       // Musuh lebih tinggi: pergi ke bawah papan setingkat di atas aku yang paling dekat dengan musuh, kemudian lompat

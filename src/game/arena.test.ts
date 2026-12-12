@@ -115,3 +115,13 @@ describe("arena CPU", () => {
     expect(s.f[0].hp).toBeLessThan(s.f[0].hpMax);
   });
 });
+
+describe("serangan jauh Kecil", () => {
+  it("Kecil laluan A serang jauh, laluan B melee", async () => {
+    const { CREATURES } = await import("./pet");
+    for (const c of CREATURES.filter((x) => x.stage === "Kecil")) {
+      const st = createArena([specFor(c.id, 6), specFor(c.id, 6)], [0, 1]);
+      expect(st.f[0].ranged).toBe(c.path === "A");
+    }
+  });
+});

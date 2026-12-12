@@ -171,6 +171,8 @@ Setiap watak dewasa tergolong dalam salah satu daripada 6 jenis. Setiap jenis ad
 
 Angka di atas ialah stat asas tahap Dewasa. Stat sebenar setiap watak didarab dengan tahap, bonus telur dan gred bentuk.
 
+**Serangan jauh:** Penyerang dan Lincah menembak peluru tenaga (jarak ~80px, kena musuh pertama di tingkat sama, boleh dielak dengan lompat). Mulai tahap Kecil, laluan A juga menembak dari jauh (`"attack": "range"` dalam `creatures.json`); laluan B kekal melee. Damage peluru dalam arena ditala ikut tahap (`rangedDamageByStage` dalam `arena.json`: Kecil 1.0, Remaja 1.1, Dewasa 1.3) supaya jauh lawan melee menang 45–55% dalam simulasi `STAGE=Kecil npx vite-node tools/sim/arena-kids.ts`.
+
 **Siapa kalahkan siapa (kadar menang baris lawan lajur):**
 
 |  | Seimbang | Penyerang | Lincah | Kebal | Pejuang | Penghentam |

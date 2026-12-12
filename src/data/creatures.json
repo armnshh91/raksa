@@ -36,6 +36,7 @@
    "B": "buntalbomb"
   },
   "archetype": "Seimbang",
+  "attack": "range",
   "base": {
    "hp": 62,
    "atk": 10,
@@ -387,6 +388,7 @@
    "B": "biawakburn"
   },
   "archetype": "Seimbang",
+  "attack": "range",
   "base": {
    "hp": 58,
    "atk": 11,
@@ -738,6 +740,7 @@
    "B": "kupuleaf"
   },
   "archetype": "Seimbang",
+  "attack": "range",
   "base": {
    "hp": 58,
    "atk": 10,
@@ -1089,6 +1092,7 @@
    "B": "musangvolt"
   },
   "archetype": "Seimbang",
+  "attack": "range",
   "base": {
    "hp": 58,
    "atk": 10,
@@ -1440,6 +1444,7 @@
    "B": "moonkucing"
   },
   "archetype": "Seimbang",
+  "attack": "range",
   "base": {
    "hp": 58,
    "atk": 10,
