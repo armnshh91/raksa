@@ -42,8 +42,8 @@ describe("step: lapar, gembira, tenaga, najis", () => {
     expect(p.happy).toBe(0);
   });
 
-  it("tenaga pulih +1 setiap 2 minit (30 sejam) semasa berjaga dan tidak lebih 100", () => {
-    expect(step({ ...newPet(), energy: 40 }, 20 * MINUTE).energy).toBeCloseTo(50, 5);
+  it("tenaga pulih +2 setiap minit (120 sejam) semasa berjaga dan tidak lebih 100", () => {
+    expect(step({ ...newPet(), energy: 40 }, 10 * MINUTE).energy).toBeCloseTo(60, 5);
     const p = step({ ...newPet(), energy: 40 }, 2 * HOUR);
     expect(p.energy).toBeCloseTo(100, 5);
     expect(step({ ...newPet(), energy: 95 }, 2 * HOUR).energy).toBe(ENERGY_MAX);
