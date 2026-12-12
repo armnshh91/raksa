@@ -1,6 +1,6 @@
 // Skrin rumah: seluruh skrin ialah dunia pet (latar kampung + sprite depan), HUD dan butang ikon terapung di atasnya.
 import {
-  canTrain, catchUp, clean, creature, evolveReady, expMultiplier, feed, HEARTS_MAX, localHour, medicine, mistakesInWindow,
+  canTrain, catchUp, clean, creature, evolveExpDone, evolveReady, evolveWaitMs, expMultiplier, feed, HEARTS_MAX, localHour, medicine, mistakesInWindow,
   snack, toggleLights, train, battleCpu, canBattle, type ActionResult, type PetState,
   DAYCARE_MAX_MS, daycareLeftMs, petName, inDaycare, pickUpFromDaycare, sendToDaycare,
 } from "../game/pet";
@@ -48,6 +48,7 @@ export function showHome(hooks: HomeHooks) {
   const nameEl = h("strong");
   const lvEl = h("span", { class: "chip" });
   const expFill = h("div", { class: "fill" });
+  const evoWaitEl = h("p", { class: "evo-wait", hidden: true });
   const hungerEl = h("span", { class: "hearts" });
   const happyEl = h("span", { class: "hearts" });
   const energyFill = h("div", { class: "fill energy" });
@@ -226,6 +227,7 @@ export function showHome(hooks: HomeHooks) {
             showSettings({ logout: hooks.logout, deleteAccount: hooks.deleteAccount, resetDevice: hooks.resetDevice, resetPet: hooks.resetPet, extra: settingsExtra() });
           }, "small-icon"))),
       h("div", { class: "bar exp", title: "EXP" }, expFill),
+      evoWaitEl,
       h("div", { class: "meters" },
         meter("home.hunger", hungerEl),
         meter("home.happy", happyEl),
@@ -249,6 +251,13 @@ export function showHome(hooks: HomeHooks) {
     lvEl.textContent = `${pet.nickname ? `${c.name} · ` : ""}${t(`stage.${c.stage}` as TextKey)} · ${t("home.level", { lv: pet.level })}`;
     const need = expToNext(pet.level);
     expFill.style.width = `${Number.isFinite(need) ? Math.min(100, (pet.exp / need) * 100) : 100}%`;
+    // EXP penuh tapi tahap ini belum cukup lama: tunjuk baki masa
+    const wait = evolveExpDone(pet) ? evolveWaitMs(pet) : 0;
+    evoWaitEl.hidden = wait <= 0;
+    if (wait > 0) {
+      const hrs = Math.floor(wait / 3600_000), mins = Math.ceil((wait % 3600_000) / 60_000);
+      evoWaitEl.textContent = t("home.evoWait", { time: hrs ? `${hrs}h ${mins}m` : `${mins}m` });
+    }
     hearts(hungerEl, pet.hunger);
     hearts(happyEl, pet.happy);
     energyFill.style.width = `${(pet.energy / ENERGY_MAX) * 100}%`;

@@ -335,6 +335,7 @@ const en = {
   "town.err.pvp_full": "That room is full.",
   "town.err.pvp_team_full": "That team is full.",
   "battle.arenaHint": "Jump onto the planks! ↓ drops down. Beat {name}!",
+  "home.evoWait": "EXP full! Ready to evolve in {time}",
   "err.generic": "Something went wrong: {msg}",
 };
 export type TextKey = keyof typeof en;
@@ -585,6 +586,7 @@ const ms: Record<TextKey, string> = {
   "town.err.pvp_full": "Bilik tu dah penuh.",
   "town.err.pvp_team_full": "Pasukan tu dah penuh.",
   "battle.arenaHint": "Lompat ke atas papan! ↓ untuk turun. Kalahkan {name}!",
+  "home.evoWait": "EXP penuh! Boleh evolve dalam {time}",
   "err.generic": "Ada masalah: {msg}",
 };
 
@@ -835,6 +837,7 @@ const id: Record<TextKey, string> = {
   "town.err.pvp_full": "Room itu sudah penuh.",
   "town.err.pvp_team_full": "Tim itu sudah penuh.",
   "battle.arenaHint": "Lompat ke atas papan! ↓ untuk turun. Kalahkan {name}!",
+  "home.evoWait": "EXP penuh! Bisa berevolusi dalam {time}",
   "err.generic": "Ada masalah: {msg}",
 };
 

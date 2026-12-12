@@ -398,3 +398,4 @@ html[data-orient="landscape"] .mg-btn.pad svg { width: 44px; height: 44px; }
 html[data-orient="landscape"] .mg-btn.big-btn { min-width: 112px; min-height: 80px; }
 html[data-orient="landscape"] .mg-btn.big-btn svg { width: 48px; height: 48px; }
 html[data-orient="landscape"] .mg-btn.super-btn { min-width: 84px; }
+.evo-wait { margin: 2px 0 0; font: 700 11px var(--text); color: #8C5A00; text-align: center; }

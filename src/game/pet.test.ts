@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  battleCpu, DAYCARE_MAX_MS, daycareLeftMs, inDaycare, pickUpFromDaycare, sendToDaycare, CALL_GRACE_MS, CARE, catchUp, clean, creature, CREATURES, evolve, evolveOptions, evolveReady, feed, hatch,
+  battleCpu, DAYCARE_MAX_MS, daycareLeftMs, inDaycare, pickUpFromDaycare, sendToDaycare, CALL_GRACE_MS, CARE, catchUp, clean, creature, CREATURES, evolve, evolveExpDone, evolveOptions, evolveReady, evolveWaitMs, feed, hatch,
   HEARTS_MAX, HOUR, MAX_CATCHUP_MS, medicine, MINUTE, SICK_THRESHOLD, snack, step, toggleLights, train,
   type PetState,
 } from "./pet";
@@ -15,8 +15,9 @@ const at = (h: number, m = 0) => Date.UTC(2026, 11, 12, h - 8, m);
 const newPet = (egg: "Leafy" | "Ember" | "Splash" | "Zap" | "Moonlit" = "Leafy", t = T0) => hatch(egg, "pet-1", t, MY);
 
 /** Bagi EXP terus untuk ujian level (tanpa jagaan). */
+/** Level & EXP tertentu; tahap dianggap sudah lama (lepas tempoh minimum evolve). */
 function withExp(s: PetState, level: number, exp: number): PetState {
-  return { ...s, level, exp };
+  return { ...s, level, exp, stageStartedAt: s.lastSeen - 30 * 24 * HOUR };
 }
 
 describe("hatch", () => {
@@ -267,6 +268,27 @@ describe("level dan evolve", () => {
     expect(p.level).toBe(5);
     expect(p.exp).toBe(expToNext(5));
     expect(evolveReady(p)).toBe(true);
+  });
+
+  it("EXP lebih curam untuk Kecil, Remaja & Dewasa", () => {
+    const total = (a: number, b: number) => { let n = 0; for (let lv = a; lv < b; lv++) n += expToNext(lv); return n; };
+    expect(total(1, 6)).toBe(75);
+    expect(total(6, 13)).toBe(945);
+    expect(total(13, 26)).toBe(7410);
+    expect(total(26, 40)).toBe(18200);
+  });
+
+  it("Kecil perlu 1 hari & Remaja 3 hari dalam tahap itu sebelum evolve", () => {
+    let p = evolve(withExp(newPet(), 5, expToNext(5)), "A", T0); // Kecil bermula T0
+    p = { ...p, level: 12, exp: expToNext(12) };
+    expect(evolveExpDone(p)).toBe(true);
+    expect(evolveReady(p)).toBe(false);
+    expect(evolveWaitMs(p)).toBe(24 * HOUR - (p.lastSeen - T0));
+    expect(evolveReady({ ...p, lastSeen: T0 + 24 * HOUR })).toBe(true);
+    p = evolve({ ...p, lastSeen: T0 + 24 * HOUR }, "A", T0 + 24 * HOUR); // Remaja
+    p = { ...p, level: 25, exp: expToNext(25) };
+    expect(evolveReady({ ...p, lastSeen: T0 + 3 * 24 * HOUR })).toBe(false);
+    expect(evolveReady({ ...p, lastSeen: T0 + 4 * 24 * HOUR })).toBe(true);
   });
 
   it("evolve ditolak jika belum sedia", () => {

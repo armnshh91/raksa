@@ -89,12 +89,12 @@ Pet naik level dengan EXP daripada training, battle dan penjagaan yang baik. Bil
 
 | Tahap | Level | Evolve bila capai | Masa anggaran (pemain aktif) | Masa anggaran (pemain santai) |
 | --- | --- | --- | --- | --- |
-| Bayi | 1–5 | Lv6 (pilih A atau B) | 1–5 jam | Hari pertama |
-| Kecil | 6–12 | Lv13 (pilih A atau B) | Kira-kira 1 hari | Kira-kira 2 hari |
-| Remaja | 13–25 | Lv26 (pilih A atau B) | Kira-kira 4 hari | Kira-kira 9 hari |
-| Dewasa | 26–40 | – (level maksimum 40) | Kira-kira 3 minggu | Kira-kira 6–7 minggu |
+| Bayi | 1–5 | Lv6 (pilih A atau B) | Kurang 1 jam | Hari pertama |
+| Kecil | 6–12 | Lv13 (pilih A atau B), minimum 1 hari sebagai Kecil | Kira-kira 1 hari | Kira-kira 2–3 hari |
+| Remaja | 13–25 | Lv26 (pilih A atau B), minimum 3 hari sebagai Remaja | Kira-kira 1 minggu | Kira-kira 2–3 minggu |
+| Dewasa | 26–40 | – (level maksimum 40) | Kira-kira 2–3 minggu | Kira-kira 6–7 minggu |
 
-**Formula EXP ke level seterusnya:** 5 × level semasa untuk Lv1–25, dan 15 × level semasa untuk Lv26–39. Anggaran masa di atas guna 375 EXP sehari untuk pemain aktif (10 training, 4 battle CPU, 3 kali makan, bonus jagaan) dan 185 EXP untuk pemain santai. Pengiraan penuh ada dalam spreadsheet [RAKSA stat dan simulasi battle](https://claude.ai/artifact/3ba9Ybaz3oDs1UdhadZuQ3), helaian Level dan EXP.
+**Formula EXP ke level seterusnya:** 5 × level (Bayi, Lv1–5), 15 × level (Kecil, Lv6–12), 30 × level (Remaja, Lv13–25), 40 × level (Dewasa, Lv26–39). Jumlah: 75, 945, 7 410 dan 18 200 EXP. Selain EXP, pet mesti kekal sekurang-kurangnya 1 hari sebagai Kecil dan 3 hari sebagai Remaja sebelum evolve (`EVOLVE_MIN_STAGE_MS`). Anggaran masa di atas guna lebih kurang 1 000 EXP sehari untuk pemain aktif dan 400 EXP untuk pemain santai (tenaga pulih +2 seminit). Pengiraan penuh ada dalam spreadsheet [RAKSA stat dan simulasi battle](https://claude.ai/artifact/3ba9Ybaz3oDs1UdhadZuQ3), helaian Level dan EXP.
 
 **Sumber EXP:**
 

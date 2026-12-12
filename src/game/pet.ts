@@ -6,7 +6,7 @@
 import eggsData from "../data/eggs.json";
 import creaturesData from "../data/creatures.json";
 import {
-  careExpMultiplier, ENERGY_MAX, ENERGY_REGEN_PER_HOUR, EXP_SOURCES, expToNext, STAGE_RANGE,
+  careExpMultiplier, ENERGY_MAX, ENERGY_REGEN_PER_HOUR, EVOLVE_MIN_STAGE_MS, EXP_SOURCES, expToNext, STAGE_RANGE,
   type Egg, type Stage,
 } from "./rules";
 
@@ -294,9 +294,18 @@ function gainExp(s: PetState, base: number): number {
   return amount;
 }
 
-export function evolveReady(s: PetState): boolean {
+/** EXP penuh di level terakhir tahap (sebelum semakan masa). */
+export function evolveExpDone(s: PetState): boolean {
   const c = creature(s.species);
   return !!c.evolvesTo && s.level === stageMaxLevel(s) && s.exp >= expToNext(s.level);
+}
+/** Baki masa (ms) sebelum tahap ini cukup lama untuk evolve (0 = cukup). Dikira dari lastSeen. */
+export function evolveWaitMs(s: PetState): number {
+  const min = EVOLVE_MIN_STAGE_MS[creature(s.species).stage as Stage] ?? 0;
+  return Math.max(0, s.stageStartedAt + min - s.lastSeen);
+}
+export function evolveReady(s: PetState): boolean {
+  return evolveExpDone(s) && evolveWaitMs(s) === 0;
 }
 
 export function evolveOptions(s: PetState): { A: Creature; B: Creature } | null {
