@@ -3,12 +3,23 @@ const FIELD = "input, textarea, select, [contenteditable]";
 
 const VP = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
 
-/** iOS kadang kekal zoom selepas pusing skrin (landskap → potret). Tulis semula meta viewport untuk paksa skala 1. */
+const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+let retry = 0;
+
+/** iOS (iPhone & iPad) kadang kekal zoom selepas pusing skrin. Tulis semula meta viewport untuk paksa skala 1,
+ *  dan cuba semula beberapa kali (iPad lambat siap pusing) selagi skala belum kembali 1. */
 export function resetZoom() {
   const m = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (!m) return;
-  m.content = VP.replace("maximum-scale=1", "maximum-scale=1.01");
-  requestAnimationFrame(() => { m.content = VP; window.scrollTo(0, 0); });
+  const once = () => {
+    m.content = VP.replace("maximum-scale=1", "maximum-scale=1.01");
+    requestAnimationFrame(() => { m.content = VP; window.scrollTo(0, 0); });
+  };
+  once();
+  clearTimeout(retry);
+  let n = 0;
+  const check = () => { if (zoomed() && n++ < 6) { once(); retry = window.setTimeout(check, 250); } };
+  retry = window.setTimeout(check, 250);
 }
 
 export function blockZoom() {
@@ -17,7 +28,9 @@ export function blockZoom() {
   window.addEventListener("orientationchange", later);
   window.addEventListener("resize", later);
   screen.orientation?.addEventListener?.("change", later);
-  window.visualViewport?.addEventListener("resize", () => { if ((window.visualViewport?.scale ?? 1) > 1.01) later(); });
+  window.visualViewport?.addEventListener("resize", () => { if (zoomed()) later(); });
+  // Kembali ke app (contoh: tukar tab / buka semula PWA) selepas pusing di luar app
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) later(); });
 
   // iOS Safari: pinch zoom
   for (const ev of ["gesturestart", "gesturechange", "gestureend"])

@@ -5,6 +5,12 @@ import { resetZoom } from "./noZoom";
 
 export type Orient = "portrait" | "landscape";
 
+/** iPhone / iPad (iPadOS menyamar sebagai Mac). Kunci orientasi tak disokong; skrin penuh iPad buat skala rosak bila dipusing. */
+export function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
 type LockableOrientation = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 let enteredFullscreen = false;
 
@@ -33,7 +39,7 @@ async function goFullLandscape() {
 // Jika keluar skrin penuh (contoh: pusing phone, butang back) semasa landskap: sentuhan seterusnya masuk semula.
 if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", () => {
-    if (orientation() !== "landscape" || document.fullscreenElement || !matchMedia("(pointer: coarse)").matches) return;
+    if (isIOS() || orientation() !== "landscape" || document.fullscreenElement || !matchMedia("(pointer: coarse)").matches) return;
     if (!document.documentElement.requestFullscreen) return;
     void goFullLandscape();
   }, { capture: true, passive: true });
@@ -46,7 +52,7 @@ export async function setOrientation(o: Orient): Promise<void> {
   resetZoom();
   const so = screen.orientation as LockableOrientation | undefined;
   const touch = matchMedia("(pointer: coarse)").matches;
-  if (!so?.lock || !touch) return; // desktop: bingkai CSS sahaja
+  if (!so?.lock || !touch || isIOS()) return; // desktop & iPhone/iPad: bingkai CSS sahaja (putar 90° bila tingkap potret)
 
   if (o === "landscape") {
     await goFullLandscape();
