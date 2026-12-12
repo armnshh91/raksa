@@ -59,15 +59,21 @@ export function showDex(o: { dex: string[]; current: string }) {
         h("div", { class: "dex-grid" }, ...list.map((c) => {
           const k = known.has(c.id);
           const cell = h("button", { class: `dex-cell${k ? "" : " unknown"}${c.id === o.current ? " mine" : ""}`, "aria-label": k ? c.name : "???" },
-            spriteCanvas(c, k, 48, "dex-sprite"), h("span", {}, k ? c.name : "???"));
+            spriteCanvas(c, k, 48, "dex-sprite"), h("span", {}, k ? c.name : "???"), atkTag(c));
           cell.onclick = () => { sfx("tap"); if (k) detail(c); };
           return cell;
         })));
     }));
   };
 
+  /** Watak serang jauh: ikut creatures.json (cth. Kecil laluan A) atau archetype. */
+  const isRanged = (c: Creature) =>
+    (c.attack ?? (archetypes[c.archetype as keyof typeof archetypes] as { attack?: string }).attack) === "range";
+  const atkTag = (c: Creature) =>
+    h("span", { class: `dex-atk${isRanged(c) ? " range" : ""}` }, t(isRanged(c) ? "dex.range" : "dex.melee"));
+
   const detail = (c: Creature) => {
-    const a = archetypes[c.archetype as keyof typeof archetypes] as { text: string; attack?: string };
+    const a = archetypes[c.archetype as keyof typeof archetypes] as { text: string };
     const sup = c.super ? (supersData.supers as Record<string, { description: string }>)[c.super] : null;
     const nameOf = (id: string | null) => (id ? (known.has(id) ? creature(id).name : "???") : "—");
     const stat = (k: TextKey, v: number) => h("div", { class: "stat" }, h("span", { class: "small" }, t(k)), h("strong", {}, String(v)));
@@ -77,8 +83,8 @@ export function showDex(o: { dex: string[]; current: string }) {
         h("div", { class: "stack tight" },
           h("strong", { class: "dex-name" }, c.name),
           h("span", { class: "small" }, `${c.egg} · ${t(`stage.${c.stage}` as TextKey)}${c.id === o.current ? ` · ${t("dex.yours")}` : ""}`),
-          h("span", { class: "chip" }, t(`arch.${c.archetype}` as TextKey)),
-          h("span", { class: "small" }, `${a.text} · ${t(a.attack === "range" ? "dex.range" : "dex.melee")}`))),
+          h("div", { class: "row tight" }, h("span", { class: "chip" }, t(`arch.${c.archetype}` as TextKey)), atkTag(c)),
+          h("span", { class: "small" }, a.text))),
       h("div", { class: "dex-stats" }, stat("dex.hp", c.base.hp), stat("dex.atk", c.base.atk), stat("dex.def", c.base.def), stat("dex.spd", c.base.spd)),
       sup && c.stage === "Dewasa" ? h("p", { class: "small" }, h("strong", {}, `${t("fight.super")}: `), sup.description) : null,
       h("p", { class: "small muted" }, t("dex.tree", { from: nameOf(c.parent), a: nameOf(c.evolvesTo?.A ?? null), b: nameOf(c.evolvesTo?.B ?? null) })),
