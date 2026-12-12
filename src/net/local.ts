@@ -120,6 +120,11 @@ export async function pushDex(species: string[]) {
   if (species.length) await call("PUT", "/dex", { species });
 }
 
+/** Buang pet sekarang (wajib kata laluan) supaya boleh pilih telur baru. */
+export async function resetPet(password: string) {
+  await call("POST", "/pet/reset", { password });
+}
+
 export async function deleteAccount() {
   await call("DELETE", "/account");
   forget();

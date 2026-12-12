@@ -38,6 +38,8 @@ export const pullPet = (uid: string) => (sb ? S.pullPet(uid) : L.pullPet());
 export const pullDex = (uid: string) => (sb ? S.pullDex(uid) : L.pullDex());
 export const pushDex = (uid: string, species: string[]) => (sb ? S.pushDex(uid, species) : L.pushDex(species));
 export const deleteAccount = () => (sb ? S.deleteAccount() : L.deleteAccount());
+/** Reset pet (backend local sahaja). null = tak disokong. */
+export const resetPet = sb ? null : L.resetPet;
 
 /** Bandar berbilang pemain: hanya backend local buat masa ini (WebSocket /api/town). */
 export const townOnline = !sb;

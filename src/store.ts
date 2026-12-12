@@ -11,6 +11,7 @@ const dexKey = (uid: string) => `dex:${uid}`;
 
 export const loadLocalPet = (uid: string) => get<PetState>(petKey(uid)).then((p) => p ?? null);
 export const saveLocalPet = (uid: string, pet: PetState) => set(petKey(uid), pet);
+export const clearLocalPet = (uid: string) => del(petKey(uid));
 
 export async function loadDex(uid: string): Promise<string[]> {
   return (await get<string[]>(dexKey(uid))) ?? [];

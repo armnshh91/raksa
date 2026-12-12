@@ -3,8 +3,8 @@
 import "./style.css";
 import { catchUp, evolve, setTimezone, type PetState } from "./game/pet";
 import { LANG, t } from "./i18n";
-import { deleteAccount, getSession, getUsername, onAuth, pushPet, signOut, verifyEmail } from "./net/api";
-import { addToDex, clearLocal, loadDex, loadPet, LOCAL_UID, saveLocalPet, syncUp } from "./store";
+import { deleteAccount, getSession, getUsername, onAuth, pushPet, resetPet, signOut, verifyEmail } from "./net/api";
+import { addToDex, clearLocal, clearLocalPet, loadDex, loadPet, LOCAL_UID, saveLocalPet, syncUp } from "./store";
 import { errText } from "./ui/errors";
 import { h, mount, toast } from "./ui/dom";
 import { showAuth, showUsername } from "./ui/auth";
@@ -34,13 +34,18 @@ function setPet(p: PetState) {
   void saveLocalPet(uid!, p);
 }
 
-async function sync() {
-  if (!uid || !pet || !dirty || uid === LOCAL_UID) return;
-  const snapshot = pet;
-  if (await syncUp(uid, snapshot)) {
-    if (pet === snapshot) dirty = false;
-    syncStatus = t("msg.synced");
-  } else syncStatus = t("msg.offline");
+let syncing: Promise<void> | null = null;
+function sync(): Promise<void> {
+  if (!uid || !pet || !dirty || uid === LOCAL_UID) return syncing ?? Promise.resolve();
+  if (syncing) return syncing;
+  const me = uid, snapshot = pet;
+  syncing = (async () => {
+    if (await syncUp(me, snapshot)) {
+      if (pet === snapshot) dirty = false;
+      syncStatus = t("msg.synced");
+    } else syncStatus = t("msg.offline");
+  })().finally(() => { syncing = null; });
+  return syncing;
 }
 
 function home() {
@@ -56,6 +61,14 @@ function home() {
       await clearLocal(id);
     } : undefined,
     resetDevice: () => clearLocal(uid!),
+    resetPet: uid !== LOCAL_UID && resetPet ? async (password: string) => {
+      const me = uid!;
+      await syncing;              // tunggu sync yang sedang berjalan (jangan hantar pet lama selepas reset)
+      await resetPet!(password);  // server dahulu: kata laluan salah → pet kekal
+      pet = null; dirty = false;
+      await clearLocalPet(me);
+      void startGame();           // tiada pet → skrin pilih telur
+    } : undefined,
     status: () => (uid === LOCAL_UID ? t("auth.devMode") : syncStatus),
   });
 }

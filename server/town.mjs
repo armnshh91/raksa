@@ -202,9 +202,9 @@ export function attachTown(server, { q, userByToken, chatEnabled = () => true, p
     pvpStats: () => pvp?.stats() ?? { rooms: 0, fighting: 0 },
     isOnline: (uid) => byUid.has(uid),
     /** Keluarkan pemain dari bandar (digantung / dipadam). */
-    kick(uid) {
+    kick(uid, code = "suspended") {
       const p = byUid.get(uid);
-      if (p) { send(p.ws, { t: "err", code: "suspended" }); p.ws.close(4003, "kicked"); }
+      if (p) { send(p.ws, { t: "err", code }); p.ws.close(4003, "kicked"); }
     },
     broadcastSystem(code) {
       for (const ch of channels.values()) for (const o of ch.values()) send(o.ws, { t: "err", code });

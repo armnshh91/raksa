@@ -29,6 +29,8 @@ export interface HomeHooks {
   /** Padam akaun di server (tiada dalam mod dev). */
   deleteAccount?(): Promise<void>;
   resetDevice(): Promise<void>;
+  /** Reset pet dengan kata laluan (tiada dalam mod dev). */
+  resetPet?(password: string): Promise<void>;
   /** Simpan state baru (peranti + jadual sync). */
   setPet(pet: PetState): void;
   openEvolve(): void;
@@ -221,7 +223,7 @@ export function showHome(hooks: HomeHooks) {
           btn("dex", "menu.dex", async () => { sfx("tap"); showDex({ dex: await hooks.getDex(), current: pet.species }); }, "small-icon"),
           btn("settings", "menu.settings", () => {
             sfx("tap");
-            showSettings({ logout: hooks.logout, deleteAccount: hooks.deleteAccount, resetDevice: hooks.resetDevice, extra: settingsExtra() });
+            showSettings({ logout: hooks.logout, deleteAccount: hooks.deleteAccount, resetDevice: hooks.resetDevice, resetPet: hooks.resetPet, extra: settingsExtra() });
           }, "small-icon"))),
       h("div", { class: "bar exp", title: "EXP" }, expFill),
       h("div", { class: "meters" },

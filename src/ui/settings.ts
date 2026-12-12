@@ -1,6 +1,7 @@
 // Tetapan: bunyi, bahasa, privasi, padam akaun / set semula peranti, log keluar. Panel penuh di atas rumah.
 import { LANG, setLang, t } from "../i18n";
 import { app, h, toast } from "./dom";
+import { errText } from "./errors";
 import { iconSvg } from "./icons";
 import { installCard } from "./install";
 import { isMuted, onMuteChange, setMuted, sfx } from "./sound";
@@ -12,6 +13,8 @@ export interface SettingsHooks {
   deleteAccount?(): Promise<void>;
   /** Padam save peranti (mod dev). */
   resetDevice(): Promise<void>;
+  /** Reset pet: buang pet sekarang, pilih telur baru. Wajib kata laluan. */
+  resetPet?(password: string): Promise<void>;
   /** Kandungan tambahan (contoh Mod Taska) di atas bahagian akaun. */
   extra?: HTMLElement[];
 }
@@ -54,6 +57,36 @@ export function showSettings(o: SettingsHooks) {
     }
   };
 
+  // Reset pet: tekan → masukkan kata laluan → sahkan.
+  const resetBox = h("div", { class: "stack" });
+  const showResetStart = () => {
+    const start = h("button", { class: "btn" }, t("set.resetPet"));
+    start.onclick = () => {
+      sfx("tap");
+      const pw = h("input", { type: "password", autocomplete: "current-password", placeholder: t("set.resetPetPw") });
+      const go = h("button", { type: "submit", class: "btn danger" }, t("set.resetPetGo"));
+      const cancel = h("button", { type: "button", class: "btn ghost" }, t("common.cancel"));
+      const msg = h("p", { class: "note", "aria-live": "polite" });
+      const form = h("form", { class: "stack" }, h("p", { class: "small" }, t("set.resetPetWarn")), pw, msg, h("div", { class: "row" }, cancel, go));
+      cancel.onclick = () => { sfx("tap"); showResetStart(); };
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!pw.value) { pw.focus(); return; }
+        go.disabled = true; msg.textContent = "";
+        try {
+          await o.resetPet!(pw.value);
+          sfx("ok"); offMute(); panel.remove(); toast(t("set.resetPetDone"));
+        } catch (err) {
+          sfx("error"); go.disabled = false; msg.textContent = errText(err); pw.select();
+        }
+      };
+      resetBox.replaceChildren(form);
+      pw.focus();
+    };
+    resetBox.replaceChildren(start);
+  };
+  if (o.resetPet) showResetStart();
+
   const logout = o.logout ? h("button", { class: "btn ghost" }, t("auth.logout")) : null;
   if (logout) logout.onclick = () => { sfx("tap"); panel.remove(); o.logout!(); };
 
@@ -64,6 +97,7 @@ export function showSettings(o: SettingsHooks) {
     ...(o.extra ?? []),
     ...[installCard()].filter((x): x is HTMLElement => !!x),
     h("section", { class: "card stack" }, h("strong", {}, t("set.privacy")), h("p", { class: "small" }, t("set.privacyText"))),
+    o.resetPet ? h("section", { class: "card stack" }, h("strong", {}, t("set.resetPetTitle")), h("p", { class: "small muted" }, t("set.resetPetHint")), resetBox) : null,
     h("section", { class: "card stack" },
       h("p", { class: "small muted" }, o.deleteAccount ? t("set.deleteHint") : t("set.deleteLocalHint")),
       del, logout),

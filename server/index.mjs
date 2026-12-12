@@ -315,6 +315,20 @@ const routes = {
     return { ok: true };
   },
 
+  /**
+   * Reset pet: pemain buang pet sekarang dan pilih telur baru. Wajib masukkan kata laluan.
+   * Nama pet lama dilepaskan (boleh dipakai semula). Dex kekal sebagai koleksi.
+   */
+  "POST /api/pet/reset": async (req) => {
+    const u = await player(req);
+    const { password } = await body(req);
+    const [row] = await q("SELECT pass_hash FROM users WHERE id = ?", [u.id]);
+    if (!row || !(await checkPassword(String(password ?? ""), row.pass_hash))) fail(403, "bad_password");
+    await q("DELETE FROM pets WHERE owner = ?", [u.id]);
+    town?.kick(u.id, "pet_reset");
+    return { ok: true };
+  },
+
   /** Semak nama pet sebelum menetas (UI sahaja; tuntutan sebenar dalam PUT /api/pet). */
   "POST /api/pet-name": async (req) => {
     await player(req);
