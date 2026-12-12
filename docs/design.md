@@ -94,7 +94,7 @@ Pet naik level dengan EXP daripada training, battle dan penjagaan yang baik. Bil
 | Remaja | 13–25 | Lv26 (pilih A atau B), minimum 3 hari sebagai Remaja | Kira-kira 1 minggu | Kira-kira 2–3 minggu |
 | Dewasa | 26–40 | – (level maksimum 40) | Kira-kira 2–3 minggu | Kira-kira 6–7 minggu |
 
-**Formula EXP ke level seterusnya:** 5 × level (Bayi, Lv1–5), 15 × level (Kecil, Lv6–12), 30 × level (Remaja, Lv13–25), 40 × level (Dewasa, Lv26–39). Jumlah: 75, 945, 7 410 dan 18 200 EXP. Selain EXP, pet mesti kekal sekurang-kurangnya 1 hari sebagai Kecil dan 3 hari sebagai Remaja sebelum evolve (`EVOLVE_MIN_STAGE_MS`). Anggaran masa di atas guna lebih kurang 1 000 EXP sehari untuk pemain aktif dan 400 EXP untuk pemain santai (tenaga pulih +2 seminit). Pengiraan penuh ada dalam spreadsheet [RAKSA stat dan simulasi battle](https://claude.ai/artifact/3ba9Ybaz3oDs1UdhadZuQ3), helaian Level dan EXP.
+**Formula EXP ke level seterusnya:** 5 × level (Bayi, Lv1–5), 15 × level (Kecil, Lv6–12), 30 × level (Remaja, Lv13–25), 40 × level (Dewasa, Lv26–39). Jumlah: 75, 945, 7 410 dan 18 200 EXP. Selain EXP, pet mesti kekal sekurang-kurangnya 1 hari sebagai Kecil dan 3 hari sebagai Remaja sebelum evolve (`EVOLVE_MIN_STAGE_MS`). Anggaran masa di atas guna lebih kurang 1 000 EXP sehari untuk pemain aktif dan 400 EXP untuk pemain santai (tenaga pulih +1 seminit). Pengiraan penuh ada dalam spreadsheet [RAKSA stat dan simulasi battle](https://claude.ai/artifact/3ba9Ybaz3oDs1UdhadZuQ3), helaian Level dan EXP.
 
 **Sumber EXP:**
 
@@ -108,7 +108,7 @@ Pet naik level dengan EXP daripada training, battle dan penjagaan yang baik. Bil
 | Sehari tanpa care mistake | Bonus 50 | – | Sekali sehari |
 | Tidur dengan lampu ditutup | – | Penuh semula | Lampu dibiarkan = care mistake |
 
-Tenaga maksimum 100 dan pulih 120 setiap jam (+2 setiap minit) semasa pet berjaga; tidur dengan lampu ditutup = penuh semula. EXP tambahan tidak dijual, supaya battle antara kawan kekal adil; yang dijual hanya kostum.
+Tenaga maksimum 100 dan pulih 60 setiap jam (+1 setiap minit) semasa pet berjaga; tidur dengan lampu ditutup = penuh semula. EXP tambahan tidak dijual, supaya battle antara kawan kekal adil; yang dijual hanya kostum.
 
 **Jagaan dan EXP:** Setiap care mistake (lambat bagi makan, tak bersihkan najis, lampu tak ditutup) kurangkan EXP 10% selama 24 jam, paling rendah 50%. Jadi pemain yang cuai tetap sampai ke bentuk yang sama, cuma ambil masa lebih lama.
 
