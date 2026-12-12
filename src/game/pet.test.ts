@@ -273,14 +273,14 @@ describe("level dan evolve", () => {
   it("EXP lebih curam untuk Kecil, Remaja & Dewasa", () => {
     const total = (a: number, b: number) => { let n = 0; for (let lv = a; lv < b; lv++) n += expToNext(lv); return n; };
     expect(total(1, 6)).toBe(75);
-    expect(total(6, 13)).toBe(945);
-    expect(total(13, 26)).toBe(7410);
+    expect(total(6, 20)).toBe(2625);
+    expect(total(20, 26)).toBe(4050);
     expect(total(26, 40)).toBe(18200);
   });
 
   it("Kecil perlu 1 hari & Remaja 3 hari dalam tahap itu sebelum evolve", () => {
     let p = evolve(withExp(newPet(), 5, expToNext(5)), "A", T0); // Kecil bermula T0
-    p = { ...p, level: 12, exp: expToNext(12) };
+    p = { ...p, level: 19, exp: expToNext(19) };
     expect(evolveExpDone(p)).toBe(true);
     expect(evolveReady(p)).toBe(false);
     expect(evolveWaitMs(p)).toBe(24 * HOUR - (p.lastSeen - T0));
@@ -303,9 +303,9 @@ describe("level dan evolve", () => {
     expect(opts.B.id).toBe(baby.evolvesTo!.B);
   });
 
-  it("laluan ABA: Lv6, Lv13, Lv26 dan bentuk dewasa ikut kod laluan; pembilang di-reset", () => {
+  it("laluan ABA: Lv6, Lv20, Lv26 dan bentuk dewasa ikut kod laluan; pembilang di-reset", () => {
     let p: PetState = { ...newPet("Ember"), counters: { ...newPet().counters, training: 9 } };
-    const steps: [number, "A" | "B", string][] = [[5, "A", "Kecil"], [12, "B", "Remaja"], [25, "A", "Dewasa"]];
+    const steps: [number, "A" | "B", string][] = [[5, "A", "Kecil"], [19, "B", "Remaja"], [25, "A", "Dewasa"]];
     for (const [lv, choice, stage] of steps) {
       p = evolve(withExp(p, lv, expToNext(lv)), choice, T0);
       expect(p.level).toBe(lv + 1);
@@ -320,7 +320,7 @@ describe("level dan evolve", () => {
 
   it("dewasa terus naik level sehingga Lv40", () => {
     let p = evolve(withExp(newPet(), 5, 25), "A", T0);
-    p = evolve(withExp(p, 12, expToNext(12)), "A", T0);
+    p = evolve(withExp(p, 19, expToNext(19)), "A", T0);
     p = evolve(withExp(p, 25, expToNext(25)), "A", T0);
     p = train(withExp(p, 39, expToNext(39) - 1), 1, T0).state;
     expect(p.level).toBe(40);

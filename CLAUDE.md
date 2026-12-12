@@ -20,7 +20,7 @@ Reka bentuk penuh: `docs/design.md`. Spesifikasi sprite: `docs/sprites.md`. Baca
 - `src/game/rules.ts` — formula level, EXP, tenaga, damage. Logik game mesti fungsi tulen yang boleh diuji tanpa UI.
 
 ## Peraturan game yang TIDAK boleh dilanggar
-- **Tiada bentuk buruk/gagal.** Setiap evolve (Lv6, Lv13, Lv26) pemain pilih A (laluan Serang) atau B (laluan Tahan); semua bentuk sama kuat.
+- **Tiada bentuk buruk/gagal.** Setiap evolve (Lv6, Lv20, Lv26) pemain pilih A (laluan Serang) atau B (laluan Tahan); semua bentuk sama kuat.
 - Kurang jaga = EXP lambat sahaja (care mistake: −10% EXP selama 24 jam, paling rendah 50%). **Pet tidak mati.** Sakit = EXP berhenti sampai diberi ubat.
 - Offline catch-up: kira dari `lastSeen` dengan `step(state, dt)` yang sama untuk live dan catch-up. Server boleh betulkan jam peranti.
 - EXP tidak dijual. Hanya kostum dijual (harga tetap, **tiada gacha/loot box**).
