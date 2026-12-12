@@ -40,7 +40,10 @@
  },
  "available": [
   "Leafy",
-  "Ember"
+  "Splash",
+  "Ember",
+  "Zap",
+  "Moonlit"
  ],
  "care": {
   "Leafy": {
