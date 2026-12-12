@@ -19,7 +19,7 @@ export interface FightControls {
 
 const SUPER_MAX = supersData.meter.max;
 
-export function createFightControls(host: HTMLElement, o: { canBlock: boolean; onQuit: () => void; canDown?: boolean }): FightControls {
+export function createFightControls(host: HTMLElement, o: { canBlock: boolean; onQuit: () => void; canDown?: boolean; /** Kejar-kejar: lari & lompat sahaja (tiada serang/super). */ moveOnly?: boolean }): FightControls {
   const ctl = (icon: IconName, label: string, cls: string) => {
     const b = h("button", { class: `btn mg-btn ${cls}`, "aria-label": label, title: label });
     b.innerHTML = `${iconSvg(icon, 40)}<span>${label}</span>`;
@@ -27,7 +27,7 @@ export function createFightControls(host: HTMLElement, o: { canBlock: boolean; o
   };
   const bLeft = ctl("left", t("fight.left"), "pad");
   const bRight = ctl("right", t("fight.right"), "pad");
-  const bJump = ctl("jump", t("fight.jump"), "");
+  const bJump = ctl("jump", t("fight.jump"), o.moveOnly ? "primary big-btn" : "");
   const bDown = ctl("down", t("fight.down"), "pad");
   const bAttack = ctl("attack", t("fight.attack"), "primary big-btn");
   const bBlock = ctl("block", t("fight.block"), "");
@@ -37,7 +37,7 @@ export function createFightControls(host: HTMLElement, o: { canBlock: boolean; o
   host.classList.add("fight-controls");
   host.append(
     h("div", { class: "mg-group dpad" }, bLeft, bRight, ...(o.canDown ? [bDown] : [])),
-    h("div", { class: "mg-group acts" }, ...(o.canBlock ? [bBlock] : []), bSuper, bJump, bAttack));
+    h("div", { class: "mg-group acts" }, ...(o.moveOnly ? [bJump] : [...(o.canBlock ? [bBlock] : []), bSuper, bJump, bAttack])));
 
   const st = { left: false, right: false, jump: false, attack: false, block: false, super: false, down: false };
   let enabled = true;

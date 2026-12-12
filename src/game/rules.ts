@@ -54,6 +54,7 @@ export const EXP_SOURCES = {
   cpuWin: { exp: 40, energy: -25 }, cpuLose: { exp: 15, energy: -25 },
   friendWin: { exp: 60, energy: -25 }, friendLose: { exp: 25, energy: -25 }, friendRewardedPerDay: 10,
   meal: { exp: 5, energy: 15 },
+  tag: { exp: 10, energy: -10 }, // kejar-kejar: semua pemain dapat EXP sama (menang atau kalah)
   noMistakeDayBonus: 50,
 } as const;
 /** Setiap care mistake dalam 24 jam lepas: EXP -10%, paling rendah 50%. Tiada bentuk buruk; pet tak mati. */

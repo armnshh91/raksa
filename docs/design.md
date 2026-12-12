@@ -314,6 +314,13 @@ Damage Super = damage pukulan biasa × pendarab di atas × pendarab jenis: Linca
 
 **Keseimbangan:** Simulasi dalam bahagian Stat dan battle menguji battle automatik. Bila pemain kawal sendiri, kemahiran juga menentukan menang. Stat dan kebolehan masih jadi asas, tapi perlu playtest dengan kawan sebenar dan tala semula. Mula dengan 1v1; 2v2 empat pemain lebih berat dari segi rangkaian dan boleh datang kemudian dalam fasa yang sama.
 
+### Kejar-kejar (tag)
+- Bilik kod yang sama dengan PvP (mod `tag`), 2–4 pemain; tuan rumah tekan **Mula** bila ≥2 pemain. Ada juga latihan lawan 3 CPU.
+- Seorang dipilih rawak jadi **IT** (tanda merah atas kepala, beku 2 s pada mula). IT sentuh pemain lain (tingkat sama) = tanda berpindah; yang baru kena beku 1.5 s (tiada tag balik serta-merta). IT lari 12% lebih laju.
+- 60 saat. Siapa pegang tanda bila masa tamat = kalah. Keluar awal = kalah; yang lain teruskan.
+- Kos 10 tenaga; **semua pemain dapat EXP sama** (10, ikut pengganda jaga) — menang atau kalah. Angka dalam `arena.json` → `tag` dan `rules.ts` → `EXP_SOURCES.tag`.
+- Enjin tulen `src/game/tag.ts` (fizik & papan arena), server `server/pvp.mjs`.
+
 ## Had teknikal PWA
 
 Masalah terbesar ialah PWA tak boleh jalankan kod bila app ditutup. Jadi pet tak boleh "hidup" di latar belakang, dan masa mesti dikira semula setiap kali app dibuka.

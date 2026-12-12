@@ -130,3 +130,50 @@ describe("PvP rooms", () => {
     expect(pvp.roomOf(c)).toBeNull();
   });
 });
+
+describe("Kejar-kejar (tag)", () => {
+  it("lobi 2–4 pemain; tuan rumah mula; 60 saat; yang pegang tanda kalah", async () => {
+    vi.useFakeTimers();
+    const { pvp, mk, last } = setup();
+    const a = mk("a"), b = mk("b"), c = mk("c");
+    await pvp.create(a, "tag");
+    const code = last(a, "pvp_room").code;
+    expect(last(a, "pvp_room").mode).toBe("tag");
+    pvp.go(a);
+    expect(last(a, "err").code).toBe("pvp_need2"); // seorang sahaja
+    await pvp.join(b, code);
+    await pvp.join(c, code);
+    expect(last(a, "pvp_lobby").players).toHaveLength(3);
+    pvp.go(b); // bukan tuan rumah: diabaikan
+    expect(last(b, "pvp_start")).toBeUndefined();
+    pvp.go(a);
+    const st = last(c, "pvp_start");
+    expect(st.mode).toBe("tag");
+    expect(st.fighters).toHaveLength(3);
+    vi.advanceTimersByTime(COUNTDOWN_MS + 60_000 + 200);
+    const end = last(a, "pvp_end");
+    expect(end.mode).toBe("tag");
+    expect(end.loser).toBeGreaterThanOrEqual(0);
+    expect(last(c, "pvp_end").loser).toBe(end.loser);
+    expect(pvp.roomOf(a)).toBeNull();
+  });
+
+  it("keluar semasa main: yang keluar kalah, yang lain teruskan; tinggal seorang = tamat", async () => {
+    vi.useFakeTimers();
+    const { pvp, mk, last } = setup();
+    const a = mk("a"), b = mk("b"), c = mk("c");
+    await pvp.create(a, "tag");
+    const code = last(a, "pvp_room").code;
+    await pvp.join(b, code); await pvp.join(c, code);
+    pvp.go(a);
+    vi.advanceTimersByTime(COUNTDOWN_MS + 500);
+    pvp.forfeit(b);
+    expect(last(b, "pvp_end").you).toBe("left");
+    vi.advanceTimersByTime(500);
+    expect(last(a, "pvp_end")).toBeUndefined(); // masih main (a & c)
+    pvp.forfeit(c);
+    vi.advanceTimersByTime(100);
+    expect(last(a, "pvp_end").loser).toBe(2);
+  });
+});
+

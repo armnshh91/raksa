@@ -425,6 +425,23 @@ export function battleCpu(state: PetState, won: boolean, now: number): ActionRes
   });
 }
 
+/** Kejar-kejar (tag) dengan kawan: guna 10 tenaga. */
+export const TAG_ENERGY = -EXP_SOURCES.tag.energy; // 10
+export function canTag(s: PetState): ActionFail | null {
+  if (s.asleep) return "tidur";
+  if (s.energy < TAG_ENERGY) return "penat";
+  return null;
+}
+/** Selepas kejar-kejar: semua pemain dapat EXP yang sama (menang atau kalah), tolak 10 tenaga. */
+export function tagGame(state: PetState, now: number): ActionResult {
+  return act(state, now, (s) => {
+    const fail = canTag(s);
+    if (fail) return { ok: false, fail };
+    s.energy -= TAG_ENERGY;
+    return { ok: true, exp: gainExp(s, EXP_SOURCES.tag.exp) };
+  });
+}
+
 export function clean(state: PetState, now: number): ActionResult {
   return act(state, now, (s) => {
     if (s.asleep) return { ok: false, fail: "tidur" };

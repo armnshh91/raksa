@@ -12,7 +12,7 @@ export const COUNTDOWN_MS = 2100;         // sama dengan countdown() klien: 3-2-
 export const CODE_TTL_MS = 15 * 60_000;   // kod luput 15 minit
 const MAX_INPUTS_PER_SEC = 60;
 const MAX_BAD_CODES = 6;                  // cubaan kod salah seminit (elak teka kod)
-const SIZE = { "1v1": 2, "2v2": 4 };
+const SIZE = { "1v1": 2, "2v2": 4, tag: 4 }; // tag = kejar-kejar 2–4 pemain (tuan rumah tekan Mula)
 
 /** Bundle src/game/pvpCore.ts (TypeScript + JSON data) supaya server guna enjin battle yang sama dengan app. */
 export async function loadCore() {
@@ -34,6 +34,16 @@ export function pack(s) {
     sh: s.shots.map((x) => [x.id, x.from, r1(x.x), r1(x.y), x.dir]),
     ev: s.events.splice(0).map((e) => [e.type, e.by, r1(e.x), r1(e.y), Math.round(e.dmg ?? 0), e.to ?? -1]),
     ...(s.over ? { over: 1, winner: s.winner, koBy: s.koBy } : {}),
+  };
+}
+
+/** Keadaan kejar-kejar yang padat. */
+export function packTag(s) {
+  return {
+    ms: Math.round(s.ms), it: s.it,
+    f: s.f.map((f) => [r1(f.x), r1(f.y), f.facing, Math.round(f.freezeMs), f.out ? 1 : 0]),
+    ev: s.events.splice(0).map((e) => [e.type, e.by, r1(e.x), r1(e.y), e.to ?? -1]),
+    ...(s.over ? { over: 1, loser: s.loser } : {}),
   };
 }
 
@@ -110,7 +120,7 @@ export function createPvp({ core, send, petOf }) {
     if (room.players.length >= room.size) return send(me, { t: "err", code: "pvp_full" });
     if (byPlayer.has(me.id)) return send(me, { t: "err", code: "pvp_busy" });
     const n0 = room.teams.filter((t) => t === 0).length;
-    room.players.push(me); room.pets.push(pet); room.teams.push(n0 * 2 < room.players.length ? 0 : 1);
+    room.players.push(me); room.pets.push(pet); room.teams.push(room.mode === "tag" ? 0 : n0 * 2 < room.players.length ? 0 : 1);
     byPlayer.set(me.id, room);
     if (room.players.length >= room.size) start(room);
     else lobby(room);
@@ -119,7 +129,7 @@ export function createPvp({ core, send, petOf }) {
   /** Tukar pasukan (2v2, semasa menunggu) jika pasukan sana belum penuh. */
   function team(me) {
     const room = byPlayer.get(me.id);
-    if (!room || room.phase !== "wait" || room.mode === "1v1") return;
+    if (!room || room.phase !== "wait" || room.mode !== "2v2") return;
     const i = room.players.indexOf(me);
     const to = 1 - room.teams[i];
     if (room.teams.filter((t) => t === to).length >= room.size / 2) return send(me, { t: "err", code: "pvp_team_full" });
@@ -127,7 +137,25 @@ export function createPvp({ core, send, petOf }) {
     lobby(room);
   }
 
+  /** Kejar-kejar: tuan rumah mula awal bila sekurang-kurangnya 2 pemain. */
+  function go(me) {
+    const room = byPlayer.get(me.id);
+    if (!room || room.mode !== "tag" || room.phase !== "wait" || room.players[0] !== me) return;
+    if (room.players.length < 2) return send(me, { t: "err", code: "pvp_need2" });
+    start(room);
+  }
+
   function start(room) {
+    if (room.mode === "tag") {
+      room.phase = "count";
+      clearTimeout(room.expire);
+      room.state = core.createTag(room.players.length, Math.random);
+      room.held = room.players.map(() => ({})); room.edge = room.players.map(() => ({})); room.inputs = room.players.map(() => [0, 0]);
+      const fighters = room.pets.map((pt, i) => ({ species: pt.species, level: pt.level, name: pt.name, user: room.players[i].username, team: 0 }));
+      room.players.forEach((p, me) => send(p, { t: "pvp_start", me, side: 0, mode: "tag", countdownMs: COUNTDOWN_MS, fighters, it: room.state.it }));
+      room.startTimer = setTimeout(() => { room.phase = "fight"; room.timer = setInterval(() => tick(room), TICK_MS); }, COUNTDOWN_MS);
+      return;
+    }
     // Pasukan mesti seimbang (setiap pasukan size/2)
     const half = room.size / 2;
     for (let i = 0; i < room.players.length; i++) {
@@ -161,7 +189,22 @@ export function createPvp({ core, send, petOf }) {
     if (m.j) e.jump = true; if (m.a) e.attack = true; if (m.b) e.block = true; if (m.s) e.super = true; if (m.d) e.down = true;
   }
 
+  function tickTag(room) {
+    const ins = room.players.map((_, i) => ({ left: !!room.held[i].left, right: !!room.held[i].right, jump: !!room.edge[i].jump, down: !!room.edge[i].down }));
+    room.edge = room.players.map(() => ({}));
+    core.stepTag(room.state, ins, TICK_MS);
+    const msg = { t: "pvp_s", ...packTag(room.state) };
+    for (const p of members(room)) send(p, msg);
+    if (room.state.over) {
+      const loser = room.state.loser;
+      const fled = loser !== null && room.gone.has(room.players[loser]);
+      for (const p of members(room)) send(p, { t: "pvp_end", mode: "tag", loser, koBy: fled ? "forfeit" : "time" });
+      close(room);
+    }
+  }
+
   function tick(room) {
+    if (room.mode === "tag") return tickTag(room);
     const ins = room.players.map((_, i) => ({ left: !!room.held[i].left, right: !!room.held[i].right,
       jump: !!room.edge[i].jump, attack: !!room.edge[i].attack, block: !!room.edge[i].block, super: !!room.edge[i].super, down: !!room.edge[i].down }));
     room.edge = room.players.map(() => ({}));
@@ -184,6 +227,17 @@ export function createPvp({ core, send, petOf }) {
     const i = room.players.indexOf(me);
     room.gone.add(me);
     byPlayer.delete(me.id);
+    if (room.mode === "tag") {
+      // Kejar-kejar: yang keluar kalah; permainan diteruskan untuk yang lain (tamat jika tinggal seorang)
+      send(me, { t: "pvp_end", mode: "tag", loser: i, koBy: "forfeit", you: "left" });
+      core.tagLeave(room.state, i);
+      if (!members(room).length) close(room);
+      else if (room.phase === "count" && room.state.over) {
+        for (const p of members(room)) send(p, { t: "pvp_end", mode: "tag", loser: i, koBy: "forfeit" });
+        close(room);
+      }
+      return;
+    }
     send(me, { t: "pvp_end", winner: 1 - room.teams[i], koBy: "forfeit", you: "left" });
     if (room.phase === "count") {
       // Belum mula: tamatkan untuk semua (pasukan yang keluar kalah)
@@ -196,7 +250,7 @@ export function createPvp({ core, send, petOf }) {
   }
 
   return {
-    create, cancel, join, team, input, forfeit,
+    create, cancel, join, team, go, input, forfeit,
     roomOf: (me) => byPlayer.get(me.id) ?? null,
     stats: () => ({ rooms: rooms.size, fighting: [...rooms.values()].filter((r) => r.phase !== "wait").length }),
   };

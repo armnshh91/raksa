@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   battleCpu, DAYCARE_MAX_MS, daycareLeftMs, inDaycare, pickUpFromDaycare, sendToDaycare, CALL_GRACE_MS, CARE, catchUp, clean, creature, CREATURES, evolve, evolveExpDone, evolveOptions, evolveReady, evolveWaitMs, feed, hatch,
-  HEARTS_MAX, HOUR, MAX_CATCHUP_MS, medicine, MINUTE, SICK_THRESHOLD, snack, step, toggleLights, train, wakeUp,
+  HEARTS_MAX, HOUR, MAX_CATCHUP_MS, medicine, MINUTE, SICK_THRESHOLD, snack, step, toggleLights, train, wakeUp, tagGame, expMultiplier,
   type PetState,
 } from "./pet";
 import { ENERGY_MAX, expToNext } from "./rules";
@@ -355,6 +355,17 @@ describe("level dan evolve", () => {
     p = train(withExp(p, 49, expToNext(49) - 1), 1, T0).state;
     expect(p.level).toBe(50);
     expect(p.exp).toBe(0);
+  });
+});
+
+describe("kejar-kejar", () => {
+  it("guna 10 tenaga, EXP sama untuk semua (10)", () => {
+    const p = catchUp({ ...newPet(), energy: 50 }, at(12));
+    const r = tagGame(p, at(12));
+    expect(r.ok).toBe(true);
+    expect(r.state.energy).toBeCloseTo(p.energy - 10, 5);
+    expect(r.exp).toBe(Math.round(10 * expMultiplier(p)));
+    expect(tagGame({ ...p, energy: 5 }, at(12)).ok).toBe(false);
   });
 });
 

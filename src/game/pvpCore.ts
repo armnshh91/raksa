@@ -17,3 +17,7 @@ export function specFor(id: string, level: number): FighterSpec {
 // Arena PvP (1v1 & 2v2, 3 tingkat)
 export { createArena, stepArena, knockOut, ARENA_ROUND_MS } from "./arena";
 export type { ArenaInput, ArenaState, Team, Mode } from "./arena";
+
+// Kejar-kejar (tag), 2–4 pemain
+export { createTag, stepTag, tagLeave, TAG_ROUND_MS } from "./tag";
+export type { TagState, TagInput } from "./tag";

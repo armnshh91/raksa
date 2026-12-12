@@ -425,3 +425,8 @@ html[data-orient="landscape"] .mg-btn.super-btn { min-width: 84px; }
 .friends-panel .vkb.text { background: #2B2620; border-radius: 8px; }
 .friends-panel .vkb.text .vk { height: 28px; font-size: 13px; }
 html[data-orient="landscape"] .friends-panel .vkb.text .vk { height: 24px; font-size: 12px; }
+
+/* Kejar-kejar (tag) */
+.tag-it { align-self: center; margin: 4px auto 0; padding: 2px 10px; font-size: 12px; font-weight: 700; text-align: center; pointer-events: none; }
+.tag-it.me { background: #E0453A; color: #fff; }
+.tag-list p { margin: 2px 0; }

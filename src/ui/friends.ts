@@ -9,9 +9,9 @@ import { sfx } from "./sound";
 
 export interface FriendsPanelOptions {
   /** Bilik PvP aku yang sedang menunggu (null = tiada). */
-  room(): { code: string; mode: "1v1" | "2v2" } | null;
+  room(): { code: string; mode: "1v1" | "2v2" | "tag" } | null;
   /** Jemput kawan: cipta bilik `mode` dulu jika belum ada bilik. */
-  invite(user: string, mode: "1v1" | "2v2"): void;
+  invite(user: string, mode: "1v1" | "2v2" | "tag"): void;
 }
 
 export interface FriendsPanel { refresh(): void; close(): void; isOpen(): boolean }
@@ -109,8 +109,9 @@ export function openFriends(root: HTMLElement, o: FriendsPanelOptions): FriendsP
           try { await api.remove(c.user); refresh(); } catch (e) { toast(errText(e)); }
         };
         const acts: (HTMLElement | null)[] = !c.online ? [tag(t("friends.offline"))]
-          : r ? [act(t("friends.inviteTo", { mode: r.mode }), () => o.invite(c.user, r.mode), "primary")]
-          : [act("1v1", () => { o.invite(c.user, "1v1"); ov.remove(); }, "primary"), act("2v2", () => { o.invite(c.user, "2v2"); ov.remove(); }, "primary")];
+          : r ? [act(t("friends.inviteTo", { mode: r.mode === "tag" ? t("tag.title") : r.mode }), () => o.invite(c.user, r.mode), "primary")]
+          : [act("1v1", () => { o.invite(c.user, "1v1"); ov.remove(); }, "primary"), act("2v2", () => { o.invite(c.user, "2v2"); ov.remove(); }, "primary"),
+            act(t("tag.title"), () => { o.invite(c.user, "tag"); ov.remove(); }, "primary")];
         const el = row(c, ...acts, rm);
         el.classList.toggle("online", c.online);
         parts.push(el);

@@ -15,6 +15,7 @@ import { toSpec } from "./minigame/battle";
 import { virtualKeyboard } from "./keyboard";
 import { playArena, type RemoteArena } from "./minigame/arena";
 import { openFriends, type FriendsPanel } from "./friends";
+import { playTag, type RemoteTag } from "./minigame/tag";
 
 interface Avatar {
   id: string; name: string; user: string; species: string; level: number;
@@ -25,12 +26,14 @@ type Pub = { id: string; name: string; user: string; species: string; level: num
 
 const CHAT = TOWN.chat;
 const KNOWN_ERR = new Set(["chat_age", "chat_rate", "chat_fast", "chat_empty", "no_pet", "chat_closed", "suspended", "admin_no_play",
-  "pvp_busy", "pvp_bad_code", "pvp_self", "pvp_slow", "pvp_full", "pvp_team_full", "friend_offline", "pvp_no_room"]);
+  "pvp_busy", "pvp_bad_code", "pvp_self", "pvp_slow", "pvp_full", "pvp_team_full", "friend_offline", "pvp_no_room", "pvp_need2"]);
 
 export interface TownOptions {
   onExit: () => void;
   /** PvP: semak boleh lawan (null = boleh, atau mesej sebab tak boleh), dan beri EXP selepas battle. */
   battle: { check: () => string | null; award: (won: boolean) => number | null };
+  /** Kejar-kejar: semak tenaga (10) dan beri EXP sama rata selepas main. */
+  tag: { check: () => string | null; award: () => number | null };
 }
 
 export function enterTown(pet: PetState, opts: TownOptions) {
@@ -320,29 +323,30 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   });
 
   // ---------- PvP 1v1 / 2v2 dengan kod ----------
-  type Lobby = { code: string; mode: "1v1" | "2v2"; host: string; players: { id: string; name: string; user: string; team: 0 | 1 }[] };
-  let room: string | null = null, roomMode: "1v1" | "2v2" = "1v1", lobby: Lobby | null = null, pendingInvite = "", pendingFriend = "", battling = false;
+  type RoomMode = "1v1" | "2v2" | "tag";
+  type Lobby = { code: string; mode: RoomMode; host: string; players: { id: string; name: string; user: string; team: 0 | 1 }[] };
+  let room: string | null = null, roomMode: RoomMode = "1v1", lobby: Lobby | null = null, pendingInvite = "", pendingFriend = "", battling = false;
   let pvpListener: ((m: any) => void) | null = null;
   const roomChip = h("button", { type: "button", class: "chip pvp-chip", hidden: true, onclick: () => pvpPanel() });
   chanEl.after(roomChip);
-  function setRoom(code: string | null, mode: "1v1" | "2v2" = "1v1") {
+  function setRoom(code: string | null, mode: RoomMode = "1v1") {
     room = code; roomMode = mode;
     if (!code) lobby = null;
     roomChip.hidden = !code;
-    roomChip.textContent = code ? `⚔ ${mode === "2v2" ? "2v2 " : ""}${code}` : "";
+    roomChip.textContent = code ? `${mode === "tag" ? "🏃" : "⚔"} ${mode === "2v2" ? "2v2 " : ""}${code}` : "";
     bPvp.classList.toggle("ready", !!code);
     if (!code) root.querySelector(".pvp-panel")?.closest(".overlay")?.remove();
   }
-  const canFight = () => {
+  const canFight = (mode: RoomMode = "1v1") => {
     if (!myId) { toast(t("town.offline")); return false; }
-    const why = opts.battle.check();
+    const why = mode === "tag" ? opts.tag.check() : opts.battle.check();
     if (why) { sfx("error"); toast(why); return false; }
     return true;
   };
   // ---------- Kawan: jemput ke PvP ----------
   let frPanel: FriendsPanel | null = null;
-  function inviteFriend(user: string, mode: "1v1" | "2v2") {
-    if (!canFight()) return;
+  function inviteFriend(user: string, mode: RoomMode) {
+    if (!canFight(room ? roomMode : mode)) return;
     if (room) send({ t: "pvp_invite_friend", user });
     else { pendingFriend = user; send({ t: "pvp_create", mode }); }
   }
@@ -354,19 +358,20 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   }
   bFriends.addEventListener("click", () => { sfx("tap"); showFriends(); });
   /** Kawan jemput aku: tetingkap Join / Nanti. */
-  function friendInvite(m: { name: string; user: string; code: string; mode?: "1v1" | "2v2" }) {
+  const modeLabel = (m?: RoomMode) => (m === "tag" ? t("tag.title") : m ?? "1v1");
+  function friendInvite(m: { name: string; user: string; code: string; mode?: RoomMode }) {
     if (battling) return;
     root.querySelector(".fr-invite")?.closest(".overlay")?.remove();
     const join = h("button", { class: "btn primary" }, t("pvp.join"));
     const later = h("button", { class: "btn" }, t("friends.later"));
     const ov = h("div", { class: "overlay" }, h("div", { class: "card stack fr-invite" },
-      h("h2", {}, t("friends.invTitle", { mode: m.mode ?? "1v1" })),
-      h("p", {}, t("friends.invBody", { name: m.name, user: m.user, mode: m.mode ?? "1v1" })),
+      h("h2", {}, t("friends.invTitle", { mode: modeLabel(m.mode) })),
+      h("p", {}, t("friends.invBody", { name: m.name, user: m.user, mode: modeLabel(m.mode) })),
       h("div", { class: "row" }, later, join)));
     later.onclick = () => ov.remove();
     join.onclick = () => {
       ov.remove();
-      if (!canFight()) return;
+      if (!canFight(m.mode)) return;
       if (room) send({ t: "pvp_cancel" });
       send({ t: "pvp_join", code: m.code });
     };
@@ -391,8 +396,8 @@ export function enterTown(pet: PetState, opts: TownOptions) {
       const host = !lobby || lobby.host === myId;
       const leave = h("button", { class: "btn danger" }, host ? t("pvp.cancel") : t("pvp.leave"));
       leave.onclick = () => { send({ t: "pvp_cancel" }); ov.remove(); };
-      card.append(h("h2", {}, roomMode === "2v2" ? t("pvp.roomTitle2") : t("pvp.roomTitle")),
-        h("p", { class: "small" }, roomMode === "2v2" ? t("pvp.giveCode2") : t("pvp.giveCode")),
+      card.append(h("h2", {}, roomMode === "tag" ? t("tag.roomTitle") : roomMode === "2v2" ? t("pvp.roomTitle2") : t("pvp.roomTitle")),
+        h("p", { class: "small" }, roomMode === "tag" ? t("tag.giveCode") : roomMode === "2v2" ? t("pvp.giveCode2") : t("pvp.giveCode")),
         h("div", { class: "pvp-code", "aria-label": room }, ...[...room].map((d) => h("b", {}, d))));
       if (roomMode === "2v2" && lobby) {
         const team = (n: 0 | 1) => {
@@ -405,6 +410,17 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         sw.onclick = () => { sfx("tap"); send({ t: "pvp_team" }); };
         card.append(h("div", { class: "pvp-teams" }, team(0), team(1)),
           h("p", { class: "small muted pvp-wait" }, t("pvp.waiting2", { n: lobby.players.length })), sw);
+      } else if (roomMode === "tag") {
+        const ps = lobby?.players ?? [];
+        card.append(h("div", { class: "pvp-team t0 tag-list" }, h("strong", {}, t("tag.players")),
+          ...ps.map((p) => h("p", { class: p.id === myId ? "me" : "" }, h("b", {}, p.name), " ", h("span", { class: "muted" }, p.id === myId ? t("town.you") : p.user))),
+          ...Array.from({ length: Math.max(0, 4 - ps.length) }, () => h("p", { class: "muted" }, t("pvp.empty")))));
+        if (host) {
+          const go = h("button", { class: "btn primary" }, t("tag.start", { n: Math.max(1, ps.length) }));
+          go.disabled = ps.length < 2;
+          go.onclick = () => { sfx("tap"); send({ t: "pvp_go" }); };
+          card.append(go);
+        } else card.append(h("p", { class: "small muted pvp-wait" }, t("tag.waitHost")));
       } else card.append(h("p", { class: "small muted pvp-wait" }, t("pvp.waiting")));
       const inv = h("button", { class: "btn primary" }, t("friends.inviteFriends"));
       inv.onclick = () => { ov.remove(); showFriends(); };
@@ -419,19 +435,21 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         e.preventDefault();
         const v = code.value.replace(/\D/g, "");
         if (v.length !== 4) { sfx("error"); code.focus(); return; }
-        if (!canFight()) return;
+        if (!canFight("tag")) return; // mod bilik belum diketahui: semak tenaga minimum
         send({ t: "pvp_join", code: v }); ov.remove();
       };
       code.addEventListener("input", () => { code.value = code.value.replace(/\D/g, "").slice(0, 4); });
-      const create = (mode: "1v1" | "2v2") => {
-        const b = h("button", { class: "btn primary" }, mode === "2v2" ? t("pvp.create2") : t("pvp.create"));
-        b.onclick = () => { if (canFight()) send({ t: "pvp_create", mode }); ov.remove(); };
+      const create = (mode: RoomMode) => {
+        const b = h("button", { class: "btn primary" }, mode === "tag" ? t("tag.create") : mode === "2v2" ? t("pvp.create2") : t("pvp.create"));
+        b.onclick = () => { if (canFight(mode)) send({ t: "pvp_create", mode }); ov.remove(); };
         return b;
       };
+      const practice = h("button", { class: "btn" }, t("tag.practice"));
+      practice.onclick = () => { ov.remove(); void startTag(); };
       card.classList.add("wide");
       card.append(h("div", { class: "pvp-cols" },
         h("div", { class: "stack" }, h("h2", {}, t("pvp.title")), h("p", { class: "small" }, t("pvp.intro")),
-          h("div", { class: "row" }, create("1v1"), create("2v2")), close),
+          h("div", { class: "row" }, create("1v1"), create("2v2")), h("div", { class: "row" }, create("tag"), practice), close),
         h("div", { class: "stack" }, h("p", { class: "small muted" }, t("pvp.orJoin")), form, pad.el)));
       if (!was && !pad.on) setTimeout(() => (prefill ? join : code).focus(), 50);
     }
@@ -439,7 +457,31 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   }
   bPvp.addEventListener("click", () => { sfx("tap"); pvpPanel(); });
 
-  async function startPvp(m: { me: number; mode: "1v1" | "2v2"; fighters: { species: string; level: number; name: string; user: string; team: 0 | 1 }[] }) {
+  /** Kejar-kejar: online (server) atau latihan lawan 3 CPU. */
+  async function startTag(m?: { me: number; it: number; fighters: { species: string; name: string; user: string }[] }) {
+    if (!m) { const why = opts.tag.check(); if (why) { sfx("error"); toast(why); return; } }
+    setRoom(null);
+    root.querySelectorAll(".overlay").forEach((o) => o.remove());
+    closeChat();
+    battling = true;
+    st.left = st.right = false;
+    const remote: RemoteTag | undefined = m ? {
+      me: m.me, it: m.it, players: m.fighters.map((f) => ({ species: f.species, name: f.name, user: f.user })),
+      send: (inp) => send({ t: "pvp_in", ...inp }),
+      quit: () => send({ t: "pvp_cancel" }),
+      listen: (fn) => (pvpListener = fn),
+    } : undefined;
+    try {
+      await playTag({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.tag.award, remote });
+    } finally {
+      pvpListener = null;
+      battling = false;
+      if (root.isConnected) void setOrientation("landscape");
+    }
+  }
+
+  async function startPvp(m: { me: number; mode: RoomMode; it?: number; fighters: { species: string; level: number; name: string; user: string; team: 0 | 1 }[] }) {
+    if (m.mode === "tag") return startTag({ me: m.me, it: m.it ?? 0, fighters: m.fighters });
     setRoom(null);
     root.querySelectorAll(".overlay").forEach((o) => o.remove());
     closeChat();

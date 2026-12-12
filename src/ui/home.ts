@@ -1,7 +1,7 @@
 // Skrin rumah: seluruh skrin ialah dunia pet (latar kampung + sprite depan), HUD dan butang ikon terapung di atasnya.
 import {
   canTrain, catchUp, clean, creature, evolveExpDone, evolveReady, evolveWaitMs, expMultiplier, feed, HEARTS_MAX, localHour, medicine, mistakesInWindow,
-  snack, sleepingInMin, toggleLights, train, wakeUp, wokeLeftMs, battleCpu, canBattle, type ActionResult, type PetState,
+  snack, canTag, tagGame, sleepingInMin, toggleLights, train, wakeUp, wokeLeftMs, battleCpu, canBattle, type ActionResult, type PetState,
   DAYCARE_MAX_MS, daycareLeftMs, petName, inDaycare, pickUpFromDaycare, sendToDaycare,
 } from "../game/pet";
 import { ENERGY_MAX, expToNext } from "../game/rules";
@@ -219,6 +219,17 @@ export function showHome(hooks: HomeHooks) {
                 },
                 award: (won: boolean) => {
                   const r = battleCpu(hooks.getPet(), won, now());
+                  result(r);
+                  return r.ok ? r.exp ?? 0 : null;
+                },
+              },
+              tag: {
+                check: () => {
+                  const p = catchUp(hooks.getPet(), now()), fail = canTag(p), name = petName(p);
+                  return fail ? (fail === "penat" ? t("tag.tired", { name }) : t(`msg.${fail}` as TextKey, { name })) : null;
+                },
+                award: () => {
+                  const r = tagGame(hooks.getPet(), now());
                   result(r);
                   return r.ok ? r.exp ?? 0 : null;
                 },

@@ -39,6 +39,16 @@
    "h": 60
   }
  ],
+ "tag": {
+  "roundMs": 60000,
+  "players": 4,
+  "spawn": [60, 340, 150, 250],
+  "freezeMs": 1500,
+  "startFreezeMs": 2000,
+  "itSpeed": 1.12,
+  "reachX": 13,
+  "reachY": 12
+ },
  "combat": {
   "moveSpeed": 62,
   "gravity": 560,
