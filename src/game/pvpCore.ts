@@ -1,0 +1,14 @@
+// Teras battle PvP untuk server (di-bundle oleh server/pvp.mjs dengan esbuild semasa server mula).
+// Server jadi pengadil: kedua-dua pemain hantar butang, server jalankan stepBattle yang SAMA dengan battle CPU.
+import { createBattle, stepBattle, ROUND_MS, type BattleInput, type BattleState, type FighterSpec } from "./battle";
+import { creature } from "./pet";
+import type { Archetype, Egg, Stage } from "./rules";
+
+export { createBattle, stepBattle, ROUND_MS };
+export type { BattleInput, BattleState, FighterSpec };
+
+/** Spec petarung dari spesies & level (sama dengan battle CPU). */
+export function specFor(id: string, level: number): FighterSpec {
+  const c = creature(id);
+  return { id: c.id, name: c.name, egg: c.egg as Egg, stage: c.stage as Stage, archetype: c.archetype as Archetype, level, base: c.base, superName: c.super };
+}

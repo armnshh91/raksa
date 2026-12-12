@@ -1,0 +1,111 @@
+{
+ "order": [
+  "Leafy",
+  "Splash",
+  "Ember",
+  "Zap",
+  "Moonlit"
+ ],
+ "bonus": {
+  "Leafy": {
+   "def": 0.25
+  },
+  "Splash": {
+   "hp": 0.08
+  },
+  "Ember": {
+   "atk": 0.08
+  },
+  "Zap": {
+   "spd": 0.08
+  },
+  "Moonlit": {
+   "dodge": 0.08
+  }
+ },
+ "beats": {
+  "Splash": "Ember",
+  "Ember": "Leafy",
+  "Leafy": "Zap",
+  "Zap": "Moonlit",
+  "Moonlit": "Splash"
+ },
+ "elementMultiplier": 1.1,
+ "bayi": {
+  "Leafy": "sproutcuk",
+  "Splash": "bubbu",
+  "Ember": "sparkcik",
+  "Zap": "cetarzap",
+  "Moonlit": "twinkip"
+ },
+ "available": [
+  "Leafy",
+  "Ember"
+ ],
+ "care": {
+  "Leafy": {
+   "hungerEveryMin": 90,
+   "happyEveryMin": 75,
+   "happyNoTrainEveryMin": 75,
+   "poopEveryMin": 180,
+   "sleep": [
+    21,
+    7
+   ]
+  },
+  "Splash": {
+   "hungerEveryMin": 60,
+   "happyEveryMin": 75,
+   "happyNoTrainEveryMin": 75,
+   "poopEveryMin": 100,
+   "sleep": [
+    21,
+    7
+   ]
+  },
+  "Ember": {
+   "hungerEveryMin": 40,
+   "happyEveryMin": 75,
+   "happyNoTrainEveryMin": 75,
+   "poopEveryMin": 180,
+   "sleep": [
+    21,
+    7
+   ]
+  },
+  "Zap": {
+   "hungerEveryMin": 60,
+   "happyEveryMin": 75,
+   "happyNoTrainEveryMin": 35,
+   "poopEveryMin": 180,
+   "sleep": [
+    21,
+    7
+   ]
+  },
+  "Moonlit": {
+   "hungerEveryMin": 60,
+   "happyEveryMin": 75,
+   "happyNoTrainEveryMin": 75,
+   "poopEveryMin": 180,
+   "sleep": [
+    8,
+    18
+   ]
+  }
+ },
+ "sprite": {
+  "Leafy": "/sprites/telur-leafy.png",
+  "Splash": "/sprites/telur-splash.png",
+  "Ember": "/sprites/telur-ember.png",
+  "Zap": "/sprites/telur-zap.png",
+  "Moonlit": "/sprites/telur-moonlit.png"
+ },
+ "color": {
+  "Leafy": "#5BBF5A",
+  "Splash": "#6EC1F0",
+  "Ember": "#FF8A3D",
+  "Zap": "#FFD84A",
+  "Moonlit": "#9A7BD8"
+ }
+}

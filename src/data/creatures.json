@@ -1,0 +1,1757 @@
+[
+ {
+  "id": "bubbu",
+  "name": "Bubbu",
+  "egg": "Splash",
+  "stage": "Bayi",
+  "path": null,
+  "parent": null,
+  "evolvesTo": {
+   "A": "gelembubble",
+   "B": "lumpo"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 37,
+   "atk": 6,
+   "spd": 6,
+   "def": 6
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/bubbu-depan.png",
+   "right": "/sprites/bubbu-kanan.png"
+  }
+ },
+ {
+  "id": "gelembubble",
+  "name": "Gelembubble",
+  "egg": "Splash",
+  "stage": "Kecil",
+  "path": "A",
+  "parent": "bubbu",
+  "evolvesTo": {
+   "A": "penyurf",
+   "B": "buntalbomb"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 62,
+   "atk": 10,
+   "spd": 10,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/gelembubble-depan.png",
+   "right": "/sprites/gelembubble-kanan.png"
+  }
+ },
+ {
+  "id": "lumpo",
+  "name": "Lumpo",
+  "egg": "Splash",
+  "stage": "Kecil",
+  "path": "B",
+  "parent": "bubbu",
+  "evolvesTo": {
+   "A": "kerangguard",
+   "B": "siputlow"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 62,
+   "atk": 10,
+   "spd": 10,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/lumpo-depan.png",
+   "right": "/sprites/lumpo-kanan.png"
+  }
+ },
+ {
+  "id": "penyurf",
+  "name": "Penyurf",
+  "egg": "Splash",
+  "stage": "Remaja",
+  "path": "AA",
+  "parent": "gelembubble",
+  "evolvesTo": {
+   "A": "samudrake",
+   "B": "penyushield"
+  },
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 58,
+   "atk": 22,
+   "spd": 16,
+   "def": 9
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/penyurf-depan.png",
+   "right": "/sprites/penyurf-kanan.png"
+  }
+ },
+ {
+  "id": "buntalbomb",
+  "name": "Buntalbomb",
+  "egg": "Splash",
+  "stage": "Remaja",
+  "path": "AB",
+  "parent": "gelembubble",
+  "evolvesTo": {
+   "A": "buntalblast",
+   "B": "buntalbloat"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 93,
+   "atk": 15,
+   "spd": 15,
+   "def": 15
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/buntalbomb-depan.png",
+   "right": "/sprites/buntalbomb-kanan.png"
+  }
+ },
+ {
+  "id": "kerangguard",
+  "name": "Kerangguard",
+  "egg": "Splash",
+  "stage": "Remaja",
+  "path": "BA",
+  "parent": "lumpo",
+  "evolvesTo": {
+   "A": "kerangtank",
+   "B": "kerangcrack"
+  },
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 103,
+   "atk": 15,
+   "spd": 12,
+   "def": 14
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/kerangguard-depan.png",
+   "right": "/sprites/kerangguard-kanan.png"
+  }
+ },
+ {
+  "id": "siputlow",
+  "name": "Siputlow",
+  "egg": "Splash",
+  "stage": "Remaja",
+  "path": "BB",
+  "parent": "lumpo",
+  "evolvesTo": {
+   "A": "siputiron",
+   "B": "bakaugard"
+  },
+  "archetype": "Kebal",
+  "base": {
+   "hp": 117,
+   "atk": 12,
+   "spd": 11,
+   "def": 24
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/siputlow-depan.png",
+   "right": "/sprites/siputlow-kanan.png"
+  }
+ },
+ {
+  "id": "samudrake",
+  "name": "Samudrake",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "AAA",
+  "parent": "penyurf",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 137,
+   "atk": 20,
+   "spd": 16,
+   "def": 18
+  },
+  "super": "Ombak",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/samudrake-depan.png",
+   "right": "/sprites/samudrake-kanan.png"
+  }
+ },
+ {
+  "id": "penyushield",
+  "name": "Penyushield",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "AAB",
+  "parent": "penyurf",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 156,
+   "atk": 16,
+   "spd": 15,
+   "def": 32
+  },
+  "super": "Basah",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/penyushield-depan.png",
+   "right": "/sprites/penyushield-kanan.png"
+  }
+ },
+ {
+  "id": "buntalblast",
+  "name": "Buntalblast",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "ABA",
+  "parent": "buntalbomb",
+  "evolvesTo": null,
+  "archetype": "Penghentam",
+  "base": {
+   "hp": 106,
+   "atk": 28,
+   "spd": 15,
+   "def": 16
+  },
+  "super": "Ombak",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/buntalblast-depan.png",
+   "right": "/sprites/buntalblast-kanan.png"
+  }
+ },
+ {
+  "id": "buntalbloat",
+  "name": "Buntalbloat",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "ABB",
+  "parent": "buntalbomb",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 137,
+   "atk": 20,
+   "spd": 16,
+   "def": 18
+  },
+  "super": "Basah",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/buntalbloat-depan.png",
+   "right": "/sprites/buntalbloat-kanan.png"
+  }
+ },
+ {
+  "id": "kerangtank",
+  "name": "Kerangtank",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "BAA",
+  "parent": "kerangguard",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 156,
+   "atk": 16,
+   "spd": 15,
+   "def": 32
+  },
+  "super": "Basah",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kerangtank-depan.png",
+   "right": "/sprites/kerangtank-kanan.png"
+  }
+ },
+ {
+  "id": "kerangcrack",
+  "name": "Kerangcrack",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "BAB",
+  "parent": "kerangguard",
+  "evolvesTo": null,
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 78,
+   "atk": 30,
+   "spd": 22,
+   "def": 12
+  },
+  "super": "Ombak",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kerangcrack-depan.png",
+   "right": "/sprites/kerangcrack-kanan.png"
+  }
+ },
+ {
+  "id": "siputiron",
+  "name": "Siputiron",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "BBA",
+  "parent": "siputlow",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 156,
+   "atk": 16,
+   "spd": 15,
+   "def": 32
+  },
+  "super": "Basah",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/siputiron-depan.png",
+   "right": "/sprites/siputiron-kanan.png"
+  }
+ },
+ {
+  "id": "bakaugard",
+  "name": "Bakaugard",
+  "egg": "Splash",
+  "stage": "Dewasa",
+  "path": "BBB",
+  "parent": "siputlow",
+  "evolvesTo": null,
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 124,
+   "atk": 20,
+   "spd": 20,
+   "def": 20
+  },
+  "super": "Ombak",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/bakaugard-depan.png",
+   "right": "/sprites/bakaugard-kanan.png"
+  }
+ },
+ {
+  "id": "sparkcik",
+  "name": "Sparkcik",
+  "egg": "Ember",
+  "stage": "Bayi",
+  "path": null,
+  "parent": null,
+  "evolvesTo": {
+   "A": "flamebara",
+   "B": "asapuff"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 34,
+   "atk": 6,
+   "spd": 6,
+   "def": 6
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/sparkcik-depan.png",
+   "right": "/sprites/sparkcik-kanan.png"
+  }
+ },
+ {
+  "id": "flamebara",
+  "name": "Flamebara",
+  "egg": "Ember",
+  "stage": "Kecil",
+  "path": "A",
+  "parent": "sparkcik",
+  "evolvesTo": {
+   "A": "kadalfire",
+   "B": "biawakburn"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 11,
+   "spd": 10,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/flamebara-depan.png",
+   "right": "/sprites/flamebara-kanan.png"
+  }
+ },
+ {
+  "id": "asapuff",
+  "name": "Asapuff",
+  "egg": "Ember",
+  "stage": "Kecil",
+  "path": "B",
+  "parent": "sparkcik",
+  "evolvesTo": {
+   "A": "sootkadal",
+   "B": "cicaksmog"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 11,
+   "spd": 10,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/asapuff-depan.png",
+   "right": "/sprites/asapuff-kanan.png"
+  }
+ },
+ {
+  "id": "kadalfire",
+  "name": "Kadalfire",
+  "egg": "Ember",
+  "stage": "Remaja",
+  "path": "AA",
+  "parent": "flamebara",
+  "evolvesTo": {
+   "A": "infernaga",
+   "B": "nagabara"
+  },
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 54,
+   "atk": 24,
+   "spd": 16,
+   "def": 9
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/kadalfire-depan.png",
+   "right": "/sprites/kadalfire-kanan.png"
+  }
+ },
+ {
+  "id": "biawakburn",
+  "name": "Biawakburn",
+  "egg": "Ember",
+  "stage": "Remaja",
+  "path": "AB",
+  "parent": "flamebara",
+  "evolvesTo": {
+   "A": "lavawak",
+   "B": "biawarang"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 86,
+   "atk": 16,
+   "spd": 15,
+   "def": 15
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/biawakburn-depan.png",
+   "right": "/sprites/biawakburn-kanan.png"
+  }
+ },
+ {
+  "id": "sootkadal",
+  "name": "Sootkadal",
+  "egg": "Ember",
+  "stage": "Remaja",
+  "path": "BA",
+  "parent": "asapuff",
+  "evolvesTo": {
+   "A": "arangster",
+   "B": "ashkadal"
+  },
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 95,
+   "atk": 16,
+   "spd": 12,
+   "def": 14
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/sootkadal-depan.png",
+   "right": "/sprites/sootkadal-kanan.png"
+  }
+ },
+ {
+  "id": "cicaksmog",
+  "name": "Cicaksmog",
+  "egg": "Ember",
+  "stage": "Remaja",
+  "path": "BB",
+  "parent": "asapuff",
+  "evolvesTo": {
+   "A": "chimnecak",
+   "B": "abuboo"
+  },
+  "archetype": "Kebal",
+  "base": {
+   "hp": 108,
+   "atk": 13,
+   "spd": 11,
+   "def": 24
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/cicaksmog-depan.png",
+   "right": "/sprites/cicaksmog-kanan.png"
+  }
+ },
+ {
+  "id": "infernaga",
+  "name": "Infernaga",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "AAA",
+  "parent": "kadalfire",
+  "evolvesTo": null,
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 72,
+   "atk": 32,
+   "spd": 22,
+   "def": 12
+  },
+  "super": "Terbakar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/infernaga-depan.png",
+   "right": "/sprites/infernaga-kanan.png"
+  }
+ },
+ {
+  "id": "nagabara",
+  "name": "Nagabara",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "AAB",
+  "parent": "kadalfire",
+  "evolvesTo": null,
+  "archetype": "Penghentam",
+  "base": {
+   "hp": 98,
+   "atk": 30,
+   "spd": 15,
+   "def": 16
+  },
+  "super": "Terbakar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/nagabara-depan.png",
+   "right": "/sprites/nagabara-kanan.png"
+  }
+ },
+ {
+  "id": "lavawak",
+  "name": "Lavawak",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "ABA",
+  "parent": "biawakburn",
+  "evolvesTo": null,
+  "archetype": "Penghentam",
+  "base": {
+   "hp": 98,
+   "atk": 30,
+   "spd": 15,
+   "def": 16
+  },
+  "super": "Terbakar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/lavawak-depan.png",
+   "right": "/sprites/lavawak-kanan.png"
+  }
+ },
+ {
+  "id": "biawarang",
+  "name": "Biawarang",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "ABB",
+  "parent": "biawakburn",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 127,
+   "atk": 22,
+   "spd": 16,
+   "def": 18
+  },
+  "super": "Asap",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/biawarang-depan.png",
+   "right": "/sprites/biawarang-kanan.png"
+  }
+ },
+ {
+  "id": "arangster",
+  "name": "Arangster",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "BAA",
+  "parent": "sootkadal",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 127,
+   "atk": 22,
+   "spd": 16,
+   "def": 18
+  },
+  "super": "Terbakar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/arangster-depan.png",
+   "right": "/sprites/arangster-kanan.png"
+  }
+ },
+ {
+  "id": "ashkadal",
+  "name": "Ashkadal",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "BAB",
+  "parent": "sootkadal",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 19,
+   "spd": 30,
+   "def": 20
+  },
+  "super": "Asap",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/ashkadal-depan.png",
+   "right": "/sprites/ashkadal-kanan.png"
+  }
+ },
+ {
+  "id": "chimnecak",
+  "name": "Chimnecak",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "BBA",
+  "parent": "cicaksmog",
+  "evolvesTo": null,
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 115,
+   "atk": 22,
+   "spd": 20,
+   "def": 20
+  },
+  "super": "Asap",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/chimnecak-depan.png",
+   "right": "/sprites/chimnecak-kanan.png"
+  }
+ },
+ {
+  "id": "abuboo",
+  "name": "Abuboo",
+  "egg": "Ember",
+  "stage": "Dewasa",
+  "path": "BBB",
+  "parent": "cicaksmog",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 19,
+   "spd": 30,
+   "def": 20
+  },
+  "super": "Asap",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/abuboo-depan.png",
+   "right": "/sprites/abuboo-kanan.png"
+  }
+ },
+ {
+  "id": "sproutcuk",
+  "name": "Sproutcuk",
+  "egg": "Leafy",
+  "stage": "Bayi",
+  "path": null,
+  "parent": null,
+  "evolvesTo": {
+   "A": "daunly",
+   "B": "lumutty"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 34,
+   "atk": 6,
+   "spd": 6,
+   "def": 8
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/sproutcuk-depan.png",
+   "right": "/sprites/sproutcuk-kanan.png"
+  }
+ },
+ {
+  "id": "daunly",
+  "name": "Daunly",
+  "egg": "Leafy",
+  "stage": "Kecil",
+  "path": "A",
+  "parent": "sproutcuk",
+  "evolvesTo": {
+   "A": "kumbahorn",
+   "B": "kupuleaf"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 10,
+   "spd": 10,
+   "def": 12
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/daunly-depan.png",
+   "right": "/sprites/daunly-kanan.png"
+  }
+ },
+ {
+  "id": "lumutty",
+  "name": "Lumutty",
+  "egg": "Leafy",
+  "stage": "Kecil",
+  "path": "B",
+  "parent": "sproutcuk",
+  "evolvesTo": {
+   "A": "shroomdawan",
+   "B": "mosscreep"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 10,
+   "spd": 10,
+   "def": 12
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/lumutty-depan.png",
+   "right": "/sprites/lumutty-kanan.png"
+  }
+ },
+ {
+  "id": "kumbahorn",
+  "name": "Kumbahorn",
+  "egg": "Leafy",
+  "stage": "Remaja",
+  "path": "AA",
+  "parent": "daunly",
+  "evolvesTo": {
+   "A": "kumbattle",
+   "B": "kumbawood"
+  },
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 54,
+   "atk": 22,
+   "spd": 16,
+   "def": 11
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/kumbahorn-depan.png",
+   "right": "/sprites/kumbahorn-kanan.png"
+  }
+ },
+ {
+  "id": "kupuleaf",
+  "name": "Kupuleaf",
+  "egg": "Leafy",
+  "stage": "Remaja",
+  "path": "AB",
+  "parent": "daunly",
+  "evolvesTo": {
+   "A": "kupuqueen",
+   "B": "ulatchonky"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 86,
+   "atk": 15,
+   "spd": 15,
+   "def": 19
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/kupuleaf-depan.png",
+   "right": "/sprites/kupuleaf-kanan.png"
+  }
+ },
+ {
+  "id": "shroomdawan",
+  "name": "Shroomdawan",
+  "egg": "Leafy",
+  "stage": "Remaja",
+  "path": "BA",
+  "parent": "lumutty",
+  "evolvesTo": {
+   "A": "rafflezilla",
+   "B": "toxishroom"
+  },
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 95,
+   "atk": 15,
+   "spd": 12,
+   "def": 17
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/shroomdawan-depan.png",
+   "right": "/sprites/shroomdawan-kanan.png"
+  }
+ },
+ {
+  "id": "mosscreep",
+  "name": "Mosscreep",
+  "egg": "Leafy",
+  "stage": "Remaja",
+  "path": "BB",
+  "parent": "lumutty",
+  "evolvesTo": {
+   "A": "pokokwalk",
+   "B": "mossmoy"
+  },
+  "archetype": "Kebal",
+  "base": {
+   "hp": 108,
+   "atk": 12,
+   "spd": 11,
+   "def": 30
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/mosscreep-depan.png",
+   "right": "/sprites/mosscreep-kanan.png"
+  }
+ },
+ {
+  "id": "kumbattle",
+  "name": "Kumbattle",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "AAA",
+  "parent": "kumbahorn",
+  "evolvesTo": null,
+  "archetype": "Penghentam",
+  "base": {
+   "hp": 98,
+   "atk": 28,
+   "spd": 15,
+   "def": 20
+  },
+  "super": "Akar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kumbattle-depan.png",
+   "right": "/sprites/kumbattle-kanan.png"
+  }
+ },
+ {
+  "id": "kumbawood",
+  "name": "Kumbawood",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "AAB",
+  "parent": "kumbahorn",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 144,
+   "atk": 16,
+   "spd": 15,
+   "def": 40
+  },
+  "super": "Akar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kumbawood-depan.png",
+   "right": "/sprites/kumbawood-kanan.png"
+  }
+ },
+ {
+  "id": "kupuqueen",
+  "name": "Kupuqueen",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "ABA",
+  "parent": "kupuleaf",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 18,
+   "spd": 30,
+   "def": 25
+  },
+  "super": "Racun",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kupuqueen-depan.png",
+   "right": "/sprites/kupuqueen-kanan.png"
+  }
+ },
+ {
+  "id": "ulatchonky",
+  "name": "Ulatchonky",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "ABB",
+  "parent": "kupuleaf",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 127,
+   "atk": 20,
+   "spd": 16,
+   "def": 22
+  },
+  "super": "Racun",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/ulatchonky-depan.png",
+   "right": "/sprites/ulatchonky-kanan.png"
+  }
+ },
+ {
+  "id": "rafflezilla",
+  "name": "Rafflezilla",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "BAA",
+  "parent": "shroomdawan",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 144,
+   "atk": 16,
+   "spd": 15,
+   "def": 40
+  },
+  "super": "Akar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/rafflezilla-depan.png",
+   "right": "/sprites/rafflezilla-kanan.png"
+  }
+ },
+ {
+  "id": "toxishroom",
+  "name": "Toxishroom",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "BAB",
+  "parent": "shroomdawan",
+  "evolvesTo": null,
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 72,
+   "atk": 30,
+   "spd": 22,
+   "def": 15
+  },
+  "super": "Racun",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/toxishroom-depan.png",
+   "right": "/sprites/toxishroom-kanan.png"
+  }
+ },
+ {
+  "id": "pokokwalk",
+  "name": "Pokokwalk",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "BBA",
+  "parent": "mosscreep",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 144,
+   "atk": 16,
+   "spd": 15,
+   "def": 40
+  },
+  "super": "Akar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/pokokwalk-depan.png",
+   "right": "/sprites/pokokwalk-kanan.png"
+  }
+ },
+ {
+  "id": "mossmoy",
+  "name": "Mossmoy",
+  "egg": "Leafy",
+  "stage": "Dewasa",
+  "path": "BBB",
+  "parent": "mosscreep",
+  "evolvesTo": null,
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 115,
+   "atk": 20,
+   "spd": 20,
+   "def": 25
+  },
+  "super": "Akar",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/mossmoy-depan.png",
+   "right": "/sprites/mossmoy-kanan.png"
+  }
+ },
+ {
+  "id": "cetarzap",
+  "name": "Cetarzap",
+  "egg": "Zap",
+  "stage": "Bayi",
+  "path": null,
+  "parent": null,
+  "evolvesTo": {
+   "A": "zapbulu",
+   "B": "kapasfluff"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 34,
+   "atk": 6,
+   "spd": 6,
+   "def": 6
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/cetarzap-depan.png",
+   "right": "/sprites/cetarzap-kanan.png"
+  }
+ },
+ {
+  "id": "zapbulu",
+  "name": "Zapbulu",
+  "egg": "Zap",
+  "stage": "Kecil",
+  "path": "A",
+  "parent": "cetarzap",
+  "evolvesTo": {
+   "A": "elangbolt",
+   "B": "musangvolt"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 10,
+   "spd": 11,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/zapbulu-depan.png",
+   "right": "/sprites/zapbulu-kanan.png"
+  }
+ },
+ {
+  "id": "kapasfluff",
+  "name": "Kapasfluff",
+  "egg": "Zap",
+  "stage": "Kecil",
+  "path": "B",
+  "parent": "cetarzap",
+  "evolvesTo": {
+   "A": "kalongspark",
+   "B": "ayamshock"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 10,
+   "spd": 11,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/kapasfluff-depan.png",
+   "right": "/sprites/kapasfluff-kanan.png"
+  }
+ },
+ {
+  "id": "elangbolt",
+  "name": "Elangbolt",
+  "egg": "Zap",
+  "stage": "Remaja",
+  "path": "AA",
+  "parent": "zapbulu",
+  "evolvesTo": {
+   "A": "thundawali",
+   "B": "elangstorm"
+  },
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 54,
+   "atk": 22,
+   "spd": 18,
+   "def": 9
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/elangbolt-depan.png",
+   "right": "/sprites/elangbolt-kanan.png"
+  }
+ },
+ {
+  "id": "musangvolt",
+  "name": "Musangvolt",
+  "egg": "Zap",
+  "stage": "Remaja",
+  "path": "AB",
+  "parent": "zapbulu",
+  "evolvesTo": {
+   "A": "harimauvolt",
+   "B": "lazymusang"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 86,
+   "atk": 15,
+   "spd": 16,
+   "def": 15
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/musangvolt-depan.png",
+   "right": "/sprites/musangvolt-kanan.png"
+  }
+ },
+ {
+  "id": "kalongspark",
+  "name": "Kalongspark",
+  "egg": "Zap",
+  "stage": "Remaja",
+  "path": "BA",
+  "parent": "kapasfluff",
+  "evolvesTo": {
+   "A": "kalongzap",
+   "B": "dizzykalong"
+  },
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 95,
+   "atk": 15,
+   "spd": 13,
+   "def": 14
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/kalongspark-depan.png",
+   "right": "/sprites/kalongspark-kanan.png"
+  }
+ },
+ {
+  "id": "ayamshock",
+  "name": "Ayamshock",
+  "egg": "Zap",
+  "stage": "Remaja",
+  "path": "BB",
+  "parent": "kapasfluff",
+  "evolvesTo": {
+   "A": "champayam",
+   "B": "thunderayam"
+  },
+  "archetype": "Kebal",
+  "base": {
+   "hp": 108,
+   "atk": 12,
+   "spd": 12,
+   "def": 24
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/ayamshock-depan.png",
+   "right": "/sprites/ayamshock-kanan.png"
+  }
+ },
+ {
+  "id": "thundawali",
+  "name": "Thundawali",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "AAA",
+  "parent": "elangbolt",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 18,
+   "spd": 32,
+   "def": 20
+  },
+  "super": "Kaku",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/thundawali-depan.png",
+   "right": "/sprites/thundawali-kanan.png"
+  }
+ },
+ {
+  "id": "elangstorm",
+  "name": "Elangstorm",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "AAB",
+  "parent": "elangbolt",
+  "evolvesTo": null,
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 72,
+   "atk": 30,
+   "spd": 24,
+   "def": 12
+  },
+  "super": "Kaku",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/elangstorm-depan.png",
+   "right": "/sprites/elangstorm-kanan.png"
+  }
+ },
+ {
+  "id": "harimauvolt",
+  "name": "Harimauvolt",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "ABA",
+  "parent": "musangvolt",
+  "evolvesTo": null,
+  "archetype": "Penghentam",
+  "base": {
+   "hp": 98,
+   "atk": 28,
+   "spd": 16,
+   "def": 16
+  },
+  "super": "Kaku",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/harimauvolt-depan.png",
+   "right": "/sprites/harimauvolt-kanan.png"
+  }
+ },
+ {
+  "id": "lazymusang",
+  "name": "Lazymusang",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "ABB",
+  "parent": "musangvolt",
+  "evolvesTo": null,
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 115,
+   "atk": 20,
+   "spd": 22,
+   "def": 20
+  },
+  "super": "Cas",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/lazymusang-depan.png",
+   "right": "/sprites/lazymusang-kanan.png"
+  }
+ },
+ {
+  "id": "kalongzap",
+  "name": "Kalongzap",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "BAA",
+  "parent": "kalongspark",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 18,
+   "spd": 32,
+   "def": 20
+  },
+  "super": "Cas",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kalongzap-depan.png",
+   "right": "/sprites/kalongzap-kanan.png"
+  }
+ },
+ {
+  "id": "dizzykalong",
+  "name": "Dizzykalong",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "BAB",
+  "parent": "kalongspark",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 18,
+   "spd": 32,
+   "def": 20
+  },
+  "super": "Cas",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/dizzykalong-depan.png",
+   "right": "/sprites/dizzykalong-kanan.png"
+  }
+ },
+ {
+  "id": "champayam",
+  "name": "Champayam",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "BBA",
+  "parent": "ayamshock",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 127,
+   "atk": 20,
+   "spd": 17,
+   "def": 18
+  },
+  "super": "Cas",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/champayam-depan.png",
+   "right": "/sprites/champayam-kanan.png"
+  }
+ },
+ {
+  "id": "thunderayam",
+  "name": "Thunderayam",
+  "egg": "Zap",
+  "stage": "Dewasa",
+  "path": "BBB",
+  "parent": "ayamshock",
+  "evolvesTo": null,
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 72,
+   "atk": 30,
+   "spd": 24,
+   "def": 12
+  },
+  "super": "Kaku",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/thunderayam-depan.png",
+   "right": "/sprites/thunderayam-kanan.png"
+  }
+ },
+ {
+  "id": "twinkip",
+  "name": "Twinkip",
+  "egg": "Moonlit",
+  "stage": "Bayi",
+  "path": null,
+  "parent": null,
+  "evolvesTo": {
+   "A": "mistykabut",
+   "B": "bayangkid"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 34,
+   "atk": 6,
+   "spd": 6,
+   "def": 6
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/twinkip-depan.png",
+   "right": "/sprites/twinkip-kanan.png"
+  }
+ },
+ {
+  "id": "mistykabut",
+  "name": "Mistykabut",
+  "egg": "Moonlit",
+  "stage": "Kecil",
+  "path": "A",
+  "parent": "twinkip",
+  "evolvesTo": {
+   "A": "pelitaglow",
+   "B": "moonkucing"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 10,
+   "spd": 10,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/mistykabut-depan.png",
+   "right": "/sprites/mistykabut-kanan.png"
+  }
+ },
+ {
+  "id": "bayangkid",
+  "name": "Bayangkid",
+  "egg": "Moonlit",
+  "stage": "Kecil",
+  "path": "B",
+  "parent": "twinkip",
+  "evolvesTo": {
+   "A": "topengvoid",
+   "B": "gloomgelap"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 58,
+   "atk": 10,
+   "spd": 10,
+   "def": 10
+  },
+  "super": null,
+  "sprite": {
+   "size": 16,
+   "front": "/sprites/bayangkid-depan.png",
+   "right": "/sprites/bayangkid-kanan.png"
+  }
+ },
+ {
+  "id": "pelitaglow",
+  "name": "Pelitaglow",
+  "egg": "Moonlit",
+  "stage": "Remaja",
+  "path": "AA",
+  "parent": "mistykabut",
+  "evolvesTo": {
+   "A": "eclipsakti",
+   "B": "bluepelita"
+  },
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 54,
+   "atk": 22,
+   "spd": 16,
+   "def": 9
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/pelitaglow-depan.png",
+   "right": "/sprites/pelitaglow-kanan.png"
+  }
+ },
+ {
+  "id": "moonkucing",
+  "name": "Moonkucing",
+  "egg": "Moonlit",
+  "stage": "Remaja",
+  "path": "AB",
+  "parent": "mistykabut",
+  "evolvesTo": {
+   "A": "kucingnova",
+   "B": "sleepykucing"
+  },
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 86,
+   "atk": 15,
+   "spd": 15,
+   "def": 15
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/moonkucing-depan.png",
+   "right": "/sprites/moonkucing-kanan.png"
+  }
+ },
+ {
+  "id": "topengvoid",
+  "name": "Topengvoid",
+  "egg": "Moonlit",
+  "stage": "Remaja",
+  "path": "BA",
+  "parent": "bayangkid",
+  "evolvesTo": {
+   "A": "shadowlayang",
+   "B": "topengcrack"
+  },
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 95,
+   "atk": 15,
+   "spd": 12,
+   "def": 14
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/topengvoid-depan.png",
+   "right": "/sprites/topengvoid-kanan.png"
+  }
+ },
+ {
+  "id": "gloomgelap",
+  "name": "Gloomgelap",
+  "egg": "Moonlit",
+  "stage": "Remaja",
+  "path": "BB",
+  "parent": "bayangkid",
+  "evolvesTo": {
+   "A": "bayangknight",
+   "B": "nightloom"
+  },
+  "archetype": "Kebal",
+  "base": {
+   "hp": 108,
+   "atk": 12,
+   "spd": 11,
+   "def": 24
+  },
+  "super": null,
+  "sprite": {
+   "size": 20,
+   "front": "/sprites/gloomgelap-depan.png",
+   "right": "/sprites/gloomgelap-kanan.png"
+  }
+ },
+ {
+  "id": "eclipsakti",
+  "name": "Eclipsakti",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "AAA",
+  "parent": "pelitaglow",
+  "evolvesTo": null,
+  "archetype": "Penyerang",
+  "base": {
+   "hp": 72,
+   "atk": 30,
+   "spd": 22,
+   "def": 12
+  },
+  "super": "Silau",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/eclipsakti-depan.png",
+   "right": "/sprites/eclipsakti-kanan.png"
+  }
+ },
+ {
+  "id": "bluepelita",
+  "name": "Bluepelita",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "AAB",
+  "parent": "pelitaglow",
+  "evolvesTo": null,
+  "archetype": "Seimbang",
+  "base": {
+   "hp": 115,
+   "atk": 20,
+   "spd": 20,
+   "def": 20
+  },
+  "super": "Silau",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/bluepelita-depan.png",
+   "right": "/sprites/bluepelita-kanan.png"
+  }
+ },
+ {
+  "id": "kucingnova",
+  "name": "Kucingnova",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "ABA",
+  "parent": "moonkucing",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 18,
+   "spd": 30,
+   "def": 20
+  },
+  "super": "Bayang",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/kucingnova-depan.png",
+   "right": "/sprites/kucingnova-kanan.png"
+  }
+ },
+ {
+  "id": "sleepykucing",
+  "name": "Sleepykucing",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "ABB",
+  "parent": "moonkucing",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 144,
+   "atk": 16,
+   "spd": 15,
+   "def": 32
+  },
+  "super": "Bayang",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/sleepykucing-depan.png",
+   "right": "/sprites/sleepykucing-kanan.png"
+  }
+ },
+ {
+  "id": "shadowlayang",
+  "name": "Shadowlayang",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "BAA",
+  "parent": "topengvoid",
+  "evolvesTo": null,
+  "archetype": "Lincah",
+  "base": {
+   "hp": 74,
+   "atk": 18,
+   "spd": 30,
+   "def": 20
+  },
+  "super": "Bayang",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/shadowlayang-depan.png",
+   "right": "/sprites/shadowlayang-kanan.png"
+  }
+ },
+ {
+  "id": "topengcrack",
+  "name": "Topengcrack",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "BAB",
+  "parent": "topengvoid",
+  "evolvesTo": null,
+  "archetype": "Penghentam",
+  "base": {
+   "hp": 98,
+   "atk": 28,
+   "spd": 15,
+   "def": 16
+  },
+  "super": "Silau",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/topengcrack-depan.png",
+   "right": "/sprites/topengcrack-kanan.png"
+  }
+ },
+ {
+  "id": "bayangknight",
+  "name": "Bayangknight",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "BBA",
+  "parent": "gloomgelap",
+  "evolvesTo": null,
+  "archetype": "Pejuang",
+  "base": {
+   "hp": 127,
+   "atk": 20,
+   "spd": 16,
+   "def": 18
+  },
+  "super": "Bayang",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/bayangknight-depan.png",
+   "right": "/sprites/bayangknight-kanan.png"
+  }
+ },
+ {
+  "id": "nightloom",
+  "name": "Nightloom",
+  "egg": "Moonlit",
+  "stage": "Dewasa",
+  "path": "BBB",
+  "parent": "gloomgelap",
+  "evolvesTo": null,
+  "archetype": "Kebal",
+  "base": {
+   "hp": 144,
+   "atk": 16,
+   "spd": 15,
+   "def": 32
+  },
+  "super": "Silau",
+  "sprite": {
+   "size": 24,
+   "front": "/sprites/nightloom-depan.png",
+   "right": "/sprites/nightloom-kanan.png"
+  }
+ }
+]

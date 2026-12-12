@@ -1,0 +1,32 @@
+{
+ "_note": "Bandar: deretan rumah kedai. Unit = piksel seni. 3 tingkat: jalan (groundY), balkoni/bumbung kedai 1 tingkat (tier2Y), bumbung kedai 2 tingkat (tier3Y).",
+ "width": 768,
+ "height": 120,
+ "groundY": 108,
+ "tier2Y": 74,
+ "tier3Y": 40,
+ "spawnX": 384,
+ "physics": {
+  "walkSpeed": 62,
+  "gravity": 560,
+  "jumpV": 218,
+  "maxFall": 280,
+  "dropMs": 220,
+  "bodyW": 10
+ },
+ "buildings": [
+  { "x": 16, "w": 100, "storeys": 2, "color": "#E8B04A", "trim": "#A0703F", "sign": "kopi" },
+  { "x": 124, "w": 80, "storeys": 1, "color": "#9A7BD8", "trim": "#5E4A8C", "sign": "arena" },
+  { "x": 212, "w": 104, "storeys": 2, "color": "#6EC1F0", "trim": "#3B7FA8", "sign": "kostum" },
+  { "x": 452, "w": 104, "storeys": 2, "color": "#5BBF5A", "trim": "#3A7F39", "sign": "dex" },
+  { "x": 564, "w": 80, "storeys": 1, "color": "#FF8A3D", "trim": "#B35A22", "sign": "makan" },
+  { "x": 652, "w": 100, "storeys": 2, "color": "#E9E2D2", "trim": "#8C8474", "sign": "hotel" }
+ ],
+ "floating": [
+  { "x": 336, "y": 86, "w": 28 },
+  { "x": 404, "y": 86, "w": 28 },
+  { "x": 368, "y": 56, "w": 32 }
+ ],
+ "net": { "sendHz": 10, "maxPlayers": 30 },
+ "chat": { "maxLen": 80, "perMinute": 20, "minGapMs": 600, "bubbleMs": 5000, "logLines": 6, "minAge": 13 }
+}

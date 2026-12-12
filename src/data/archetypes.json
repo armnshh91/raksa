@@ -1,0 +1,75 @@
+{
+ "Seimbang": {
+  "passive": "crit",
+  "value": 0.15,
+  "text": "Crit 15%",
+  "dewasaBase": {
+   "hp": 115,
+   "atk": 20,
+   "def": 20,
+   "spd": 20
+  },
+  "attack": "melee"
+ },
+ "Penyerang": {
+  "passive": "crit",
+  "value": 0.3,
+  "text": "Crit 30%",
+  "dewasaBase": {
+   "hp": 72,
+   "atk": 30,
+   "def": 12,
+   "spd": 22
+  },
+  "attack": "range"
+ },
+ "Lincah": {
+  "passive": "dodge",
+  "value": 0.15,
+  "text": "Dodge 15%",
+  "dewasaBase": {
+   "hp": 74,
+   "atk": 18,
+   "def": 20,
+   "spd": 30
+  },
+  "attack": "range"
+ },
+ "Kebal": {
+  "passive": "block",
+  "value": 2,
+  "text": "Tolak 2 damage setiap pukulan",
+  "dewasaBase": {
+   "hp": 144,
+   "atk": 16,
+   "def": 32,
+   "spd": 15
+  },
+  "attack": "melee"
+ },
+ "Pejuang": {
+  "passive": "rage",
+  "value": 1.5,
+  "threshold": 0.35,
+  "text": "ATK x1.5 bila HP bawah 35%",
+  "dewasaBase": {
+   "hp": 127,
+   "atk": 20,
+   "def": 18,
+   "spd": 16
+  },
+  "attack": "melee"
+ },
+ "Penghentam": {
+  "passive": "pierce",
+  "value": 0.5,
+  "text": "Abaikan 50% DEF lawan",
+  "dewasaBase": {
+   "hp": 98,
+   "atk": 28,
+   "def": 16,
+   "spd": 15
+  },
+  "attack": "melee"
+ }
+}

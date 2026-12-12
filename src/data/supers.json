@@ -1,0 +1,132 @@
+{
+ "meter": {
+  "max": 5,
+  "perLandedHit": 1,
+  "perHitTaken": 0.5,
+  "note": "Super sedia bila meter penuh (5). Meter kosong semula selepas guna."
+ },
+ "statusRules": {
+  "sameEffectImmunitySec": 3,
+  "kebalDurationFactor": 0.5,
+  "stacking": false
+ },
+ "archetypeFactor": {
+  "Seimbang": 0.97,
+  "Penyerang": 0.96,
+  "Lincah": 1.19,
+  "Kebal": 0.87,
+  "Pejuang": 0.96,
+  "Penghentam": 1.09
+ },
+ "supers": {
+  "Racun": {
+   "egg": "Leafy",
+   "description": "Racun: 3% HP maks sesaat selama 5s",
+   "fx": "/fx/fx-racun.png",
+   "icon": "/fx/ikon-racun.png",
+   "params": {
+    "mult": 1.74,
+    "dot": 0.03,
+    "dur": 5
+   }
+  },
+  "Akar": {
+   "egg": "Leafy",
+   "description": "Akar membelit: SPD -40% selama 2s",
+   "fx": "/fx/fx-akar.png",
+   "icon": "/fx/ikon-akar.png",
+   "params": {
+    "mult": 1.38,
+    "slow": 0.4,
+    "dur": 2
+   }
+  },
+  "Ombak": {
+   "egg": "Splash",
+   "description": "Tolak ke belakang: gauge sasaran -40",
+   "fx": "/fx/fx-ombak.png",
+   "icon": "/fx/ikon-ombak.png",
+   "params": {
+    "mult": 1.65,
+    "push": 40
+   }
+  },
+  "Basah": {
+   "egg": "Splash",
+   "description": "Basah: DEF -20% selama 4s",
+   "fx": "/fx/fx-basah.png",
+   "icon": "/fx/ikon-basah.png",
+   "params": {
+    "mult": 2.0,
+    "defdown": 0.2,
+    "dur": 4
+   }
+  },
+  "Terbakar": {
+   "egg": "Ember",
+   "description": "Terbakar: 2% HP/s dan ATK -10% selama 4s",
+   "fx": "/fx/fx-terbakar.png",
+   "icon": "/fx/ikon-terbakar.png",
+   "params": {
+    "mult": 1.52,
+    "dot": 0.02,
+    "atkdown": 0.1,
+    "dur": 4
+   }
+  },
+  "Asap": {
+   "egg": "Ember",
+   "description": "Asap: 25% peluang tersasar selama 3s",
+   "fx": "/fx/fx-asap.png",
+   "icon": "/fx/ikon-asap.png",
+   "params": {
+    "mult": 1.48,
+    "blind": 0.25,
+    "dur": 3
+   }
+  },
+  "Kaku": {
+   "egg": "Zap",
+   "description": "Kaku: stun ~0.5s (gauge sasaran -60)",
+   "fx": "/fx/fx-kaku.png",
+   "icon": "/fx/ikon-kaku.png",
+   "params": {
+    "mult": 1.39,
+    "push": 60
+   }
+  },
+  "Cas": {
+   "egg": "Zap",
+   "description": "Cas: sasaran hilang 2% HP setiap kali menyerang selama 4s",
+   "fx": "/fx/fx-cas.png",
+   "icon": "/fx/ikon-cas.png",
+   "params": {
+    "mult": 1.85,
+    "thorns": 0.02,
+    "dur": 4
+   }
+  },
+  "Silau": {
+   "egg": "Moonlit",
+   "description": "Silau: 30% peluang tersasar selama 3s",
+   "fx": "/fx/fx-silau.png",
+   "icon": "/fx/ikon-silau.png",
+   "params": {
+    "mult": 1.6,
+    "blind": 0.3,
+    "dur": 3
+   }
+  },
+  "Bayang": {
+   "egg": "Moonlit",
+   "description": "Bayang: super sentiasa crit, diri kebal 0.5s",
+   "fx": "/fx/fx-bayang.png",
+   "icon": "/fx/ikon-bayang.png",
+   "params": {
+    "mult": 1.09,
+    "invuln": 0.5,
+    "autocrit": true
+   }
+  }
+ }
+}

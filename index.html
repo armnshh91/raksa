@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFD84A" />
+  <meta name="description" content="Hatch. Raise. Battle. A pixel virtual pet you raise every day." />
+  <!-- iPhone: buka skrin penuh dari Home Screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RAKSA" />
+  <link rel="icon" href="/brand/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/brand/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <title>RAKSA</title>
+  <style>
+    /* Skrin loading: dipapar serta-merta sebelum JS dimuat, dibuang oleh main.ts bila skrin pertama siap. */
+    html { background: #FFD84A; }
+    #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; background: #FFD84A; overflow: hidden; transition: opacity .35s ease, visibility .35s; }
+    #splash::before { content: ""; position: absolute; inset: -50%; z-index: -1;
+      background: repeating-conic-gradient(from 0deg, #FFE376 0 15deg, #FFD84A 15deg 30deg); animation: raksa-spin 40s linear infinite; }
+    #splash.hide { opacity: 0; visibility: hidden; }
+    #splash .logo { width: min(80vw, 360px); image-rendering: pixelated; transform-origin: 30% 80%;
+      animation: raksa-wobble 1.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(176, 130, 20, .45)); }
+    #splash .bar { width: min(56vw, 220px); height: 14px; border: 3px solid #1E1B16; background: #FAF7F0; box-shadow: 4px 4px 0 #1E1B16; overflow: hidden; }
+    #splash .bar i { display: block; height: 100%; width: 40%; background: repeating-linear-gradient(90deg, #5BBF5A 0 8px, #4AA84A 8px 16px);
+      animation: raksa-load 1.2s ease-in-out infinite; }
+    #splash p { margin: 0; font: 700 12px/1 system-ui, sans-serif; letter-spacing: 3px; color: #1E1B16; text-transform: uppercase; }
+    @keyframes raksa-wobble { 0%, 60%, 100% { transform: translateY(0) rotate(0); } 15% { transform: translateY(-10px) rotate(-3deg); } 30% { transform: translateY(0) rotate(2deg); } 42% { transform: translateY(-4px) rotate(-1deg); } }
+    @keyframes raksa-load { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+    @keyframes raksa-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #splash .logo, #splash::before, #splash .bar i { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="splash" role="status" aria-label="Loading RAKSA">
+    <img class="logo" src="/brand/raksa-logo.svg" alt="RAKSA" />
+    <div class="bar"><i></i></div>
+    <p>Hatch · Raise · Battle</p>
+  </div>
+  <div id="app"><div id="screen"></div></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
