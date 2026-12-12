@@ -127,7 +127,14 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
     const superTo = s.f.map(() => -1);
     const pops: Pop[] = [];
     const sparks: Spark[] = [];
-    let shake = 0, cam = 0;
+    let shake = 0, shakeAmp = 1, shakeMs = 160, flashScreen = -1e9, cam = 0;
+    // Kesan tambahan: libasan melee, bintang hentaman, gelang tenaga (super), garisan super ke sasaran
+    type Slash = { x: number; y: number; dir: number; born: number; col: string; big: boolean; miss: boolean };
+    type Star = { x: number; y: number; born: number; col: string; size: number };
+    type Ring = { x: number; y: number; born: number; col: string; max: number; ms: number };
+    type Beam = { x1: number; y1: number; x2: number; y2: number; born: number; col: string };
+    const slashes: Slash[] = [], stars: Star[] = [], rings: Ring[] = [], beams: Beam[] = [];
+    const quake = (now: number, amp: number, ms: number) => { shake = now; shakeAmp = amp; shakeMs = ms; };
     const mood: Mood = moodAt(o.hour);
     let backdrop: HTMLCanvasElement | null = null, backKey = "";
 
@@ -203,6 +210,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
       if (Math.abs(target - cam) > 80) cam = target;
       const X = (x: number) => Math.round(x - cam);
       const Y = (y: number) => Math.round(GY - y);
+      const bodyY = (i: number) => Y(s.f[i].y) - Math.round((imgs[i]?.height ?? 16) / 2);
       const bk = `${W}:${H}`;
       if (bk !== backKey) { backdrop = buildBackdrop(mood, W + 40, H - FLOOR + 14); backKey = bk; }
       g.clearRect(0, 0, W, H);
@@ -235,21 +243,32 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
           case "hit": case "crit":
             if (mineHit) hits++;
             lungeAt[e.by] = now; if (e.to !== undefined) flashAt[e.to] = now;
+            if (att && !att.ranged) slashes.push({ x: X(att.x), y: bodyY(e.by), dir: att.facing, born: now, col: c, big: e.type === "crit", miss: false });
+            stars.push({ x: X(e.x), y: Y(e.y), born: now, col: e.type === "crit" ? "#FFD84A" : "#FFFFFF", size: e.type === "crit" ? 9 : 6 });
             sfx(e.type === "crit" ? "crit" : "punch");
             burst(X(e.x), Y(e.y), c, now, e.type === "crit" ? 7 : 4);
             pops.push({ n: e.dmg ?? 0, x: X(e.x), y: Y(e.y) - 6, born: now, col: e.type === "crit" ? "#FFD84A" : "#FFFFFF", big: e.type === "crit" });
-            if (e.type === "crit" && (mineHit || e.to === R.me)) shake = now;
+            if (e.type === "crit" && (mineHit || e.to === R.me)) quake(now, 1, 180);
             break;
           case "block": sfx("block"); burst(X(e.x), Y(e.y), "#6EC1F0", now, 3);
             pops.push({ n: e.dmg ?? 0, x: X(e.x), y: Y(e.y) - 6, born: now, col: "#6EC1F0", big: false }); break;
           case "miss": sfx("whiff"); pops.push({ n: 0, x: X(e.x), y: Y(e.y) - 6, born: now, col: "#FFFFFF", big: false, text: "miss" }); break;
-          case "whiff": lungeAt[e.by] = now; if (mineHit) sfx("whiff"); break;
+          case "whiff":
+            lungeAt[e.by] = now; if (mineHit) sfx("whiff");
+            if (att) slashes.push({ x: X(att.x), y: bodyY(e.by), dir: att.facing, born: now, col: c, big: false, miss: true });
+            break;
           case "shot": muzzleAt[e.by] = now; sfx("shot"); break;
           case "jump": if (mineHit) sfx("jump"); break;
-          case "super": superAt[e.by] = now; sfx("super"); break;
+          case "super":
+            superAt[e.by] = now; sfx("super"); flashScreen = now;
+            if (att) { rings.push({ x: X(att.x), y: bodyY(e.by), born: now, col: c, max: 22, ms: 380 }); rings.push({ x: X(att.x), y: bodyY(e.by), born: now + 120, col: "#FFFFFF", max: 14, ms: 300 }); }
+            break;
           case "superHit":
             if (e.to !== undefined) { flashAt[e.to] = now; superTo[e.by] = e.to; }
-            shake = now; burst(X(e.x), Y(e.y), c, now, 12);
+            quake(now, 2, 380); flashScreen = now; burst(X(e.x), Y(e.y), c, now, 16);
+            if (att) beams.push({ x1: X(att.x), y1: bodyY(e.by), x2: X(e.x), y2: Y(e.y), born: now, col: c });
+            rings.push({ x: X(e.x), y: Y(e.y), born: now, col: c, max: 28, ms: 420 }, { x: X(e.x), y: Y(e.y), born: now + 90, col: "#FFFFFF", max: 18, ms: 320 });
+            stars.push({ x: X(e.x), y: Y(e.y), born: now, col: "#FFFFFF", size: 13 });
             pops.push({ n: e.dmg ?? 0, x: X(e.x), y: Y(e.y) - 8, born: now, col: "#FFD84A", big: true });
             if (mineHit) hits++;
             break;
@@ -259,7 +278,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
         }
       }
 
-      const sh = now - shake < 160 ? Math.round(Math.sin(now / 12)) : 0;
+      const sh = now - shake < shakeMs ? Math.round(Math.sin(now / 12) * shakeAmp) : 0;
       if (sh) g.translate(sh, 0);
 
       // Petarung (yang K.O. dilukis dahulu, pudar)
@@ -331,10 +350,71 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
       for (const shot of s.shots) {
         const c = ELEM[s.f[shot.from]?.spec.egg] ?? "#FFD84A";
         const sx = X(shot.x), sy = Y(shot.y);
-        g.globalAlpha = 0.5; g.fillStyle = c; g.fillRect(shot.dir > 0 ? sx - 7 : sx + 4, sy, 4, 1); g.globalAlpha = 1;
-        g.fillStyle = INK; g.fillRect(sx - 2, sy - 2, 5, 5);
-        g.fillStyle = c; g.fillRect(sx - 1, sy - 1, 3, 3);
-        g.fillStyle = "#FFFFFF"; g.fillRect(sx, sy, 1, 1);
+        g.globalAlpha = 0.6; g.fillStyle = c; g.fillRect(shot.dir > 0 ? sx - 10 : sx + 4, sy - 1, 7, 3);
+        g.globalAlpha = 0.3; g.fillRect(shot.dir > 0 ? sx - 15 : sx + 11, sy, 5, 1); g.globalAlpha = 1;
+        g.fillStyle = INK; g.fillRect(sx - 3, sy - 2, 7, 5); g.fillRect(sx - 2, sy - 3, 5, 7);
+        g.fillStyle = c; g.fillRect(sx - 2, sy - 1, 5, 3); g.fillRect(sx - 1, sy - 2, 3, 5);
+        g.fillStyle = "#FFFFFF"; g.fillRect(sx - 1, sy - 1, 2, 2);
+      }
+
+      // Garisan tenaga super (penyerang → sasaran)
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const b = beams[i], a = (now - b.born) / 260;
+        if (a >= 1) { beams.splice(i, 1); continue; }
+        const n = Math.max(1, Math.round(Math.hypot(b.x2 - b.x1, b.y2 - b.y1)));
+        for (let k = 0; k <= n; k++) {
+          const px = Math.round(b.x1 + (b.x2 - b.x1) * k / n), py = Math.round(b.y1 + (b.y2 - b.y1) * k / n);
+          g.globalAlpha = 1 - a; g.fillStyle = b.col; g.fillRect(px, py - 2, 1, 5);
+          g.fillStyle = "#FFFFFF"; g.fillRect(px, py - 1, 1, 3);
+        }
+        g.globalAlpha = 1;
+      }
+      // Gelang tenaga (super) mengembang
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i], a = (now - r.born) / r.ms;
+        if (a >= 1) { rings.splice(i, 1); continue; }
+        if (a < 0) continue;
+        const rad = 3 + (r.max - 3) * Math.sqrt(a), pts = Math.round(rad * 3);
+        g.globalAlpha = 1 - a; g.fillStyle = r.col;
+        for (let k = 0; k < pts; k++) {
+          const ang = (k / pts) * Math.PI * 2;
+          g.fillRect(Math.round(r.x + Math.cos(ang) * rad), Math.round(r.y + Math.sin(ang) * rad * 0.8), a < 0.5 ? 2 : 1, a < 0.5 ? 2 : 1);
+        }
+        g.globalAlpha = 1;
+      }
+      // Libasan melee: lengkok bulan sabit tebal di depan penyerang (warna elemen, teras putih)
+      for (let i = slashes.length - 1; i >= 0; i--) {
+        const sl = slashes[i], a = (now - sl.born) / 200;
+        if (a >= 1) { slashes.splice(i, 1); continue; }
+        const rad = sl.big ? 14 : 11, sweep = Math.min(1, a * 2.5);
+        const from = -1.2, to = -1.2 + 2.4 * sweep; // atas → bawah
+        const fade = a < 0.45 ? 1 : 1 - (a - 0.45) / 0.55;
+        for (let ang = from; ang <= to; ang += 0.07) {
+          const mid = Math.sin(((ang - from) / 2.4) * Math.PI); // tebal di tengah, tirus di hujung
+          const th = Math.max(1, Math.round((sl.big ? 4 : 3) * mid));
+          for (let k = 0; k < th; k++) {
+            const r = rad - k;
+            const px = Math.round(sl.x + sl.dir * (3 + Math.cos(ang) * r)), py = Math.round(sl.y + Math.sin(ang) * r);
+            g.globalAlpha = (sl.miss ? 0.55 : 1) * fade;
+            g.fillStyle = k === 0 ? INK : k === 1 && th > 2 ? "#FFFFFF" : sl.col;
+            if (k === 0 && sl.miss) g.fillStyle = sl.col;
+            g.fillRect(px, py, 1, 1);
+          }
+        }
+        g.globalAlpha = 1;
+      }
+      // Bintang hentaman
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const st = stars[i], a = (now - st.born) / 150;
+        if (a >= 1) { stars.splice(i, 1); continue; }
+        const r = Math.round(st.size * (0.5 + a * 0.5)), d = Math.round(r * 0.6);
+        g.globalAlpha = 1 - a * 0.6; g.fillStyle = INK;
+        g.fillRect(st.x - r - 1, st.y - 1, 2 * r + 3, 3); g.fillRect(st.x - 1, st.y - r - 1, 3, 2 * r + 3);
+        g.fillStyle = st.col;
+        g.fillRect(st.x - r, st.y, 2 * r + 1, 1); g.fillRect(st.x, st.y - r, 1, 2 * r + 1);
+        for (let k = 1; k <= d; k++) { g.fillRect(st.x - k, st.y - k, 1, 1); g.fillRect(st.x + k, st.y - k, 1, 1); g.fillRect(st.x - k, st.y + k, 1, 1); g.fillRect(st.x + k, st.y + k, 1, 1); }
+        g.fillStyle = "#FFFFFF"; g.fillRect(st.x - 1, st.y - 1, 3, 3);
+        g.globalAlpha = 1;
       }
 
       for (let i = sparks.length - 1; i >= 0; i--) {
@@ -354,6 +434,9 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
         g.globalAlpha = 1;
       }
       if (sh) g.setTransform(1, 0, 0, 1, 0, 0);
+      // Kilat skrin semasa super
+      const fl = (now - flashScreen) / 160;
+      if (fl >= 0 && fl < 1) { g.globalAlpha = 0.45 * (1 - fl); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalAlpha = 1; }
 
       if (root.isConnected) requestAnimationFrame(frame);
     }
