@@ -1,6 +1,6 @@
 // Kawalan gaya battle bersama (Dummy Fight, Battle CPU, arena PvP, kejar-kejar):
-// joystick analog bulat di kiri (seret tanpa lepas untuk gerak; arah = berpaling); butang bulat di kanan:
-// Serang (besar, tahan untuk ulang), Lompat, Super (meter 5 kotak), Tahan (Remaja+), Turun (arena).
+// kiri: joystick terapung bujur (seret tanpa lepas untuk gerak; arah = berpaling) + Lompat & Turun (arena);
+// kanan: Serang (besar, tahan untuk ulang), Super (meter 5 titik), Tahan (Remaja+).
 // Papan kekunci: A/D atau ←/→, W/↑/Space lompat, S/↓ turun, J serang, K tahan, L super, Esc keluar.
 import supersData from "../../data/supers.json";
 import type { BattleInput } from "../../game/battle";
@@ -40,11 +40,12 @@ export function createFightControls(host: HTMLElement, o: { canBlock: boolean; o
   const pips = h("div", { class: "pips" }, ...Array.from({ length: SUPER_MAX }, () => h("i")));
   bSuper.append(pips);
   host.classList.add("fight-controls");
-  const acts: HTMLElement[] = o.moveOnly
-    ? [...(o.canDown ? [bDown] : []), bJump]
-    : [...(o.canBlock ? [bBlock] : []), bSuper, ...(o.canDown ? [bDown] : []), bJump, bAttack];
+  // Kiri: joystick + Lompat/Turun (ibu jari kiri). Kanan: Serang, Super, Tahan.
+  // Kejar-kejar (lari & lompat sahaja): Lompat kekal besar di kanan supaya kedua-dua ibu jari ada kerja.
+  const leftBtns: HTMLElement[] = o.moveOnly ? (o.canDown ? [bDown] : []) : [bJump, ...(o.canDown ? [bDown] : [])];
+  const acts: HTMLElement[] = o.moveOnly ? [bJump] : [...(o.canBlock ? [bBlock] : []), bSuper, bAttack];
   host.append(
-    h("div", { class: "mg-group dpad" }, joy.el),
+    h("div", { class: "mg-group dpad" }, joy.el, h("div", { class: "move-acts" }, ...leftBtns)),
     h("div", { class: `mg-group acts cluster${o.moveOnly ? " move-only" : ""}` }, ...acts));
 
   const st = { jump: false, attack: false, block: false, super: false, down: false };
