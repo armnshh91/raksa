@@ -1,6 +1,8 @@
-// Joystick analog bulat (ganti pad ◀ ▶): sentuh dan seret tanpa lepas jari untuk gerak kiri/kanan.
-// Jari boleh keluar dari bulatan (pointer capture) — tombol ikut arah, lepas = berhenti & tombol kembali ke tengah.
+// Joystick analog terapung (gaya game mudah alih): zon besar di kiri bawah. Sentuh di mana-mana dalam zon →
+// bulatan muncul di bawah jari; seret tanpa lepas untuk gerak kiri/kanan (jari boleh keluar dari bulatan).
+// Lepas = berhenti, bulatan kembali ke tempat rehat. Bingkai landskap yang diputar CSS (iOS) dikira betul.
 import { h } from "./dom";
+import { frameRotated } from "./orientation";
 
 export interface Joystick {
   el: HTMLElement;
@@ -14,42 +16,52 @@ export interface Joystick {
   reset(): void;
 }
 
-/** Zon mati: seret kurang dari ini (nisbah jejari) = tiada gerak. */
+/** Zon mati: seret kurang dari ini (nisbah jarak tombol maksimum) = tiada gerak. */
 const DEAD = 0.25;
 
 export function createJoystick(o: { label: string }): Joystick {
   const knob = h("div", { class: "joy-knob" });
-  const el = h("div", { class: "joy", role: "group", "aria-label": o.label },
+  const base = h("div", { class: "joy-base" },
     h("i", { class: "joy-arrow l", "aria-hidden": "true" }), h("i", { class: "joy-arrow r", "aria-hidden": "true" }), knob);
-  let touchDx = 0, touchDy = 0, pid: number | null = null, enabled = true;
+  const el = h("div", { class: "joy-zone", role: "group", "aria-label": o.label }, base);
+  let pid: number | null = null, enabled = true;
+  let bx = 0, by = 0;   // tengah bulatan (piksel CSS dalam zon) semasa disentuh
+  let kx = 0, ky = 0;   // offset tombol, nisbah -1..1
   let keyL = false, keyR = false;
 
-  const radius = () => el.getBoundingClientRect().width / 2;
+  /** Kedudukan sentuhan dalam koordinat zon (piksel CSS, sebelum skala/putaran). */
+  const local = (e: PointerEvent) => {
+    const r = el.getBoundingClientRect(), w = el.offsetWidth || 1, hgt = el.offsetHeight || 1;
+    if (frameRotated()) return { x: ((e.clientY - r.top) / r.height) * w, y: ((r.right - e.clientX) / r.width) * hgt };
+    return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * hgt };
+  };
+  const travel = () => base.offsetWidth * 0.42;
   const dirOf = () => {
-    if (pid !== null) return touchDx < -DEAD ? -1 : touchDx > DEAD ? 1 : 0;
+    if (pid !== null) return kx < -DEAD ? -1 : kx > DEAD ? 1 : 0;
     return keyL && !keyR ? -1 : keyR && !keyL ? 1 : 0;
   };
   const paint = () => {
-    const r = radius() * 0.42; // jarak tombol bergerak
-    const kx = pid !== null ? touchDx : dirOf(), ky = pid !== null ? touchDy : 0;
-    knob.style.transform = `translate(calc(-50% + ${Math.round(kx * r)}px), calc(-50% + ${Math.round(ky * r)}px))`;
+    const touching = pid !== null;
+    if (touching) { base.style.left = `${Math.round(bx)}px`; base.style.top = `${Math.round(by)}px`; }
+    else { base.style.left = ""; base.style.top = ""; }
+    const t = travel(), ox = touching ? kx : dirOf(), oy = touching ? ky : 0;
+    knob.style.transform = `translate(calc(-50% + ${Math.round(ox * t)}px), calc(-50% + ${Math.round(oy * t)}px))`;
     const d = dirOf();
     el.classList.toggle("go-l", d < 0);
     el.classList.toggle("go-r", d > 0);
-    el.classList.toggle("active", pid !== null || d !== 0);
+    el.classList.toggle("active", touching || d !== 0);
   };
   const track = (e: PointerEvent) => {
-    const b = el.getBoundingClientRect();
-    const R = b.width / 2;
-    let dx = (e.clientX - (b.left + R)) / R, dy = (e.clientY - (b.top + R)) / R;
+    const p = local(e), t = travel() || 1;
+    let dx = (p.x - bx) / t, dy = (p.y - by) / t;
     const m = Math.hypot(dx, dy);
     if (m > 1) { dx /= m; dy /= m; }
-    touchDx = dx; touchDy = dy;
+    kx = dx; ky = dy;
     paint();
   };
   const release = (e: PointerEvent) => {
     if (e.pointerId !== pid) return;
-    pid = null; touchDx = touchDy = 0;
+    pid = null; kx = ky = 0;
     paint();
   };
   el.addEventListener("pointerdown", (e) => {
@@ -57,6 +69,10 @@ export function createJoystick(o: { label: string }): Joystick {
     if (!enabled || pid !== null) return;
     pid = e.pointerId;
     try { el.setPointerCapture(e.pointerId); } catch { /* pointer tiada (contoh event sintetik) */ }
+    // Bulatan muncul di bawah jari, tapi kekal penuh dalam zon
+    const p = local(e), R = base.offsetWidth / 2;
+    bx = Math.min(el.offsetWidth - R, Math.max(R, p.x));
+    by = Math.min(el.offsetHeight - R, Math.max(R, p.y));
     track(e);
   });
   el.addEventListener("pointermove", (e) => { if (e.pointerId === pid) { e.preventDefault(); track(e); } });
@@ -73,7 +89,7 @@ export function createJoystick(o: { label: string }): Joystick {
       el.classList.toggle("off", !on);
       if (!on) this.reset();
     },
-    reset() { pid = null; touchDx = touchDy = 0; keyL = keyR = false; paint(); },
+    reset() { pid = null; kx = ky = 0; keyL = keyR = false; paint(); },
   };
 }
 
