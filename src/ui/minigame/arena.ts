@@ -2,7 +2,7 @@
 // Arena lebar macam bandar, 3 tingkat papan; pet dilukis saiz asal (skala 1). Pasukan aku sentiasa di kiri (dicermin).
 import eggsData from "../../data/eggs.json";
 import supersData from "../../data/supers.json";
-import { ARENA_ROUND_MS, ARENA_W, arenaCpuInput, createArena, PLATS, stepArena, teamHp, type ArenaState, type Team } from "../../game/arena";
+import { ARENA, ARENA_ROUND_MS, ARENA_W, arenaCpuInput, createArena, NO_ARENA_INPUT, PLATS, stepArena, teamHp, type ArenaState, type Team } from "../../game/arena";
 import type { BattleEventType, FighterSpec } from "../../game/battle";
 import { creature, petName, type PetState } from "../../game/pet";
 import { specFor } from "../../game/pvpCore";
@@ -12,7 +12,11 @@ import { sfx } from "../sound";
 import { drawSprite, loadImage, silhouette } from "../sprites";
 import { buildBackdrop, drawPlank, moodAt, PARALLAX, type Mood } from "../townArt";
 import { createFightControls } from "./controls";
+import { Predictor, SnapBuffer } from "./netsync";
 import { countdown, createShell, drawNumber, showResult } from "./shell";
+
+/** Server: 20 tick/s. Input sampai server purata separuh tick sebelum diproses. */
+const HALF_TICK_MS = 25;
 
 const ELEM = eggsData.color as Record<string, string>;
 const INK = "#1E1B16";
@@ -32,6 +36,8 @@ export interface RemoteArena {
   send(m: { l: boolean; r: boolean; j: boolean; a: boolean; b: boolean; s: boolean; d: boolean }): void;
   quit(): void;
   listen(fn: (m: { t: string } & Record<string, any>) => void): void;
+  /** Masa pergi-balik ke server (ms), untuk ramalan pergerakan sendiri. */
+  rtt?(): number;
 }
 export interface ArenaOutcome { won: boolean; draw: boolean; ko: boolean; hits: number }
 
@@ -60,18 +66,34 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
     s.f.forEach((f) => { f.x = MX(f.x); f.facing = (mir ? -f.facing : f.facing) as 1 | -1; });
     let forfeit = false, youLeft = false;
     let phase: "count" | "fight" | "end" | "done" = "count";
+    // PvP: pet sendiri diramal dalam peranti (salinan arena "ps", fizik sama), pemain lain diinterpolasi.
+    const ps: ArenaState | null = local ? null : createArena(R.fighters.map((f) => f.spec), R.fighters.map((f) => f.team));
+    if (ps) ps.f.forEach((f, i) => { f.x = s.f[i].x; f.facing = s.f[i].facing; });
+    const buf = new SnapBuffer(), pred = new Predictor();
+    const lag = () => (R.rtt?.() ?? 100) + HALF_TICK_MS;
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__arena = { s, ps }; // ujian dalam browser sahaja
 
     R.listen((m) => {
       if (phase === "done") return;
       if (m.t === "pvp_s") {
         const snap = m as unknown as Snap;
+        const now = performance.now();
         s.ms = snap.ms;
         snap.f.forEach((src, i) => {
           const f = s.f[i];
-          tx[i] = MX(src[0]); f.y = src[1]; f.facing = (mir ? -src[2] : src[2]) as 1 | -1;
+          tx[i] = MX(src[0]);
+          if (i !== R.me || !ps) { f.y = src[1]; f.facing = (mir ? -src[2] : src[2]) as 1 | -1; }
           f.hp = src[3]; f.meter = src[4]; f.stunMs = src[5]; f.invulnMs = src[6]; f.blockMs = src[7];
           f.statuses = src[8].map((kind) => ({ kind: kind as never, value: 0, ms: 0 }));
         });
+        buf.push(snap.ms, snap.f.map((src) => ({ x: MX(src[0]), y: src[1] })), now);
+        if (ps) { // betulkan ramalan pet sendiri ikut server
+          const pm = ps.f[R.me], src = snap.f[R.me];
+          const rec = pred.reconcile(now, lag(), MX(src[0]), src[1]);
+          if (rec.hard) { pm.x = MX(src[0]); pm.y = src[1]; pm.vy = 0; }
+          else if (rec.dy) pm.y = Math.max(0, pm.y + rec.dy); // kekalkan vy: lompatan tak terputus
+        }
+        // Peluru bergerak setempat antara keadaan server (lihat frame)
         s.shots = snap.sh.map(([id, from, x, y, dir]) => ({ id, from, x: MX(x), y, base: 0, dir: (mir ? -dir : dir) as 1 | -1, travelled: 0 }));
         for (const [type, by, x, y, dmg, to] of snap.ev) s.events.push({ type, by, to: to >= 0 ? to : undefined, x: MX(x), y, dmg });
         if (phase === "count") phase = "fight";
@@ -187,8 +209,29 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
         }
       }
       if (out) { hint.textContent = t("pvp.youreOut"); hint.classList.remove("fade"); }
-      const k = Math.min(1, dtMs / 60);
-      if (!local) s.f.forEach((f, i) => { f.x = Math.abs(tx[i] - f.x) > 40 ? tx[i] : f.x + (tx[i] - f.x) * k; });
+      if (!local) {
+        // Pemain lain (dan aku bila tak boleh gerak): interpolasi antara keadaan server
+        s.f.forEach((f, i) => { const p = buf.sample(i, now); if (p) { f.x = p.x; f.y = p.y; } });
+        if (ps && phase === "fight" && !out) {
+          // Ramal pet sendiri: langkah arena salinan dengan input gerak aku sahaja (serangan tetap diputuskan server)
+          ps.f.forEach((f, i) => {
+            const src = s.f[i];
+            f.hp = src.hp;
+            if (i === R.me) { f.stunMs = src.stunMs; f.statuses = []; return; }
+            f.x = src.x; f.y = src.y; f.vy = 0; f.stunMs = 0; f.statuses = [];
+          });
+          ps.over = false; ps.shots = [];
+          const mv = { ...NO_ARENA_INPUT, left: inp.left, right: inp.right, jump: inp.jump, down: inp.down };
+          stepArena(ps, ps.f.map((_, i) => (i === R.me ? mv : NO_ARENA_INPUT)), dtMs, Math.random);
+          for (const e of ps.events.splice(0)) if (e.type === "jump" && e.by === R.me) sfx("jump"); // bunyi terus, tanpa tunggu server
+          const pm = ps.f[R.me];
+          pm.x = Math.min(ARENA_W - ARENA.combat.bodyWidth / 2, Math.max(ARENA.combat.bodyWidth / 2, pm.x + pred.step(dtMs)));
+          pred.record(now, pm.x, pm.y);
+          me.x = pm.x; me.y = pm.y; me.facing = pm.facing;
+        }
+        // Peluru: gerak setempat antara keadaan server supaya tak tersentak
+        for (const shot of s.shots) shot.x += shot.dir * ARENA.combat.shotSpeed * (dtMs / 1000);
+      }
       if (phase === "end" && now - endAt > 1400) finish(false);
       ctl.setMeter(me.meter);
       const left = Math.max(0, ARENA_ROUND_MS - s.ms);
@@ -258,7 +301,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
             if (att) slashes.push({ x: X(att.x), y: bodyY(e.by), dir: att.facing, born: now, col: c, big: false, miss: true });
             break;
           case "shot": muzzleAt[e.by] = now; sfx("shot"); break;
-          case "jump": if (mineHit) sfx("jump"); break;
+          case "jump": if (mineHit && local) sfx("jump"); break; // PvP: bunyi lompat aku dimainkan terus semasa ramalan
           case "super":
             superAt[e.by] = now; sfx("super"); flashScreen = now;
             if (att) { rings.push({ x: X(att.x), y: bodyY(e.by), born: now, col: c, max: 22, ms: 380 }); rings.push({ x: X(att.x), y: bodyY(e.by), born: now + 120, col: "#FFFFFF", max: 14, ms: 300 }); }

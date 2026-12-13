@@ -1,9 +1,10 @@
 // Kejar-kejar (tag): 2–4 pemain dalam arena bandar, 60 saat. Yang ada tanda "IT" bila masa tamat = kalah.
 // Online: server jalankan src/game/tag.ts dan hantar keadaan; fail ini hantar butang & lukis.
 // Latihan: lawan 3 CPU dalam peranti (enjin yang sama).
-import { ARENA_W, PLATS } from "../../game/arena";
+import { ARENA, ARENA_W, PLATS } from "../../game/arena";
 import { creature, petName, type PetState } from "../../game/pet";
-import { createTag, stepTag, TAG_ROUND_MS, tagCpuInput, type TagState } from "../../game/tag";
+import { createTag, NO_TAG_INPUT, stepTag, TAG_ROUND_MS, tagCpuInput, type TagState } from "../../game/tag";
+import { Predictor, SnapBuffer } from "./netsync";
 import { t } from "../../i18n";
 import { h } from "../dom";
 import { sfx } from "../sound";
@@ -23,6 +24,8 @@ export interface RemoteTag {
   send(m: { l: boolean; r: boolean; j: boolean; d: boolean }): void;
   quit(): void;
   listen(fn: (m: { t: string } & Record<string, any>) => void): void;
+  /** Masa pergi-balik ke server (ms), untuk ramalan pergerakan sendiri. */
+  rtt?(): number;
 }
 export interface TagOutcome { lost: boolean; timesIt: number }
 
@@ -45,15 +48,32 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
     let phase: "count" | "play" | "end" | "done" = "count";
     let forfeit = false, youLeft = false;
 
+    // Online: pet sendiri diramal dalam peranti (salinan "ps", fizik sama), pemain lain diinterpolasi.
+    const ps: TagState | null = local ? null : createTag(R.players.length, () => 0);
+    if (ps) ps.f.forEach((f, i) => { f.x = s.f[i].x; f.facing = s.f[i].facing; f.freezeMs = 0; });
+    const buf = new SnapBuffer(), pred = new Predictor();
+    const lag = () => (R.rtt?.() ?? 100) + 25; // + separuh tick server (20/s)
+    if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__tag = { s, ps }; // ujian dalam browser sahaja
+
     R.listen((m) => {
       if (phase === "done") return;
       if (m.t === "pvp_s") {
+        const now = performance.now();
         s.ms = m.ms;
         if (m.it !== s.it) s.tagged[m.it] = (s.tagged[m.it] ?? 0) + 1;
         s.it = m.it;
-        (m.f as [number, number, number, number, number][]).forEach(([x, y, facing, freeze, out], i) => {
-          const f = s.f[i]; tx[i] = x; f.y = y; f.facing = facing as 1 | -1; f.freezeMs = freeze; f.out = !!out;
+        const fs = m.f as [number, number, number, number, number][];
+        fs.forEach(([x, y, facing, freeze, out], i) => {
+          const f = s.f[i]; tx[i] = x; f.freezeMs = freeze; f.out = !!out;
+          if (i !== R.me || !ps) { f.y = y; f.facing = facing as 1 | -1; }
         });
+        buf.push(m.ms, fs.map(([x, y]) => ({ x, y })), now);
+        if (ps) { // betulkan ramalan pet sendiri ikut server
+          const pm = ps.f[R.me], [sx, sy] = fs[R.me];
+          const rec = pred.reconcile(now, lag(), sx, sy);
+          if (rec.hard) { pm.x = sx; pm.y = sy; pm.vy = 0; }
+          else if (rec.dy) pm.y = Math.max(0, pm.y + rec.dy);
+        }
         for (const [type, by, x, y, to] of m.ev as [string, number, number, number, number][]) s.events.push({ type: type as "tag", by, x, y, to: to >= 0 ? to : undefined });
         if (phase === "count") phase = "play";
       } else if (m.t === "pvp_end") {
@@ -120,7 +140,25 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
           if (key !== lastSent || inp.jump || inp.down) { lastSent = key; R.send({ l: inp.left, r: inp.right, j: inp.jump, d: inp.down }); }
         }
       }
-      if (!local) { const k = Math.min(1, dtMs / 60); s.f.forEach((f, i) => { f.x = Math.abs(tx[i] - f.x) > 40 ? tx[i] : f.x + (tx[i] - f.x) * k; }); }
+      if (!local) {
+        // Pemain lain (dan aku bila beku/keluar): interpolasi antara keadaan server
+        s.f.forEach((f, i) => { const p = buf.sample(i, now); if (p) { f.x = p.x; f.y = p.y; } });
+        if (ps && phase === "play" && !me.out) {
+          // Ramal pet sendiri: langkah salinan kejar-kejar dengan input aku sahaja (sentuhan IT tetap diputuskan server)
+          ps.it = s.it; ps.over = false;
+          ps.f.forEach((f, i) => {
+            f.out = s.f[i].out;
+            if (i === R.me) { f.freezeMs = s.f[i].freezeMs; return; }
+            f.x = s.f[i].x; f.y = s.f[i].y; f.vy = 0; f.freezeMs = 1e9; // yang lain tak digerakkan di sini
+          });
+          stepTag(ps, ps.f.map((_, i) => (i === R.me ? { ...NO_TAG_INPUT, left: inp.left, right: inp.right, jump: inp.jump, down: inp.down } : NO_TAG_INPUT)), dtMs);
+          for (const e of ps.events.splice(0)) if (e.type === "jump" && e.by === R.me) sfx("jump"); // bunyi terus
+          const pm = ps.f[R.me], half = ARENA.combat.bodyWidth / 2;
+          pm.x = Math.min(ARENA_W - half, Math.max(half, pm.x + pred.step(dtMs)));
+          pred.record(now, pm.x, pm.y);
+          me.x = pm.x; me.y = pm.y; me.facing = pm.facing;
+        }
+      }
       if (phase === "end" && now - endAt > 1400) finish(false);
       const left = Math.max(0, TAG_ROUND_MS - s.ms);
       timeFill.style.width = `${(100 * left) / TAG_ROUND_MS}%`;
@@ -134,7 +172,7 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
           sfx(e.to === R.me || e.by === R.me ? "crit" : "punch");
           rings.push({ x: e.x, y: e.y, born: now });
           if (e.to === R.me) flashAt = now;
-        } else if (e.type === "jump" && e.by === R.me) sfx("jump");
+        } else if (e.type === "jump" && e.by === R.me && local) sfx("jump"); // online: dimainkan terus semasa ramalan
       }
 
       // --- Kamera & latar (sama gaya arena PvP) ---

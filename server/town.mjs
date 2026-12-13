@@ -73,6 +73,8 @@ export function attachTown(server, { q, userByToken, chatEnabled = () => true, p
           me = await join(ws, String(m.token ?? ""));
           return;
         }
+        // Ukur masa pergi-balik (klien guna untuk ramalan pergerakan sendiri dalam PvP/kejar-kejar)
+        if (m.t === "ping") { if (typeof m.c === "number") send(ws, { t: "pong", c: m.c }); return; }
         if (m.t === "move") {
           const now = Date.now();
           if (now - moveWindow > 1000) { moveWindow = now; moves = 0; }

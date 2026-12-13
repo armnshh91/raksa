@@ -107,6 +107,9 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   if (townOnline) getMe().then((m) => (birthYear = m.birthYear)).catch(() => {});
   const updateCount = () => (countEl.textContent = String(avatars.size + 1));
   const send = (m: unknown) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
+  // Masa pergi-balik ke server (ms), dilicinkan. PvP & kejar-kejar guna untuk ramalan pergerakan sendiri.
+  let rttMs = 100;
+  const pingTimer = window.setInterval(() => send({ t: "ping", c: performance.now() }), 1500);
 
   function connect() {
     const token = sessionToken();
@@ -208,6 +211,11 @@ export function enterTown(pet: PetState, opts: TownOptions) {
         if (frPanel?.isOpen()) frPanel.refresh();
         break;
       case "pvp_s": case "pvp_end": pvpListener?.(m); break;
+      case "pong": {
+        const r = performance.now() - Number(m.c);
+        if (r >= 0 && r < 5000) rttMs = rttMs + (r - rttMs) * (r < rttMs ? 0.5 : 0.2); // cepat turun, perlahan naik
+        break;
+      }
       case "ok":
         if (m.what === "invite") { toast(m.user ? t("friends.inviteSent", { user: m.user }) : t("pvp.inviteSent")); break; }
         if (m.what === "report") toast(t("town.reported"));
@@ -468,6 +476,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
       send: (inp) => send({ t: "pvp_in", ...inp }),
       quit: () => send({ t: "pvp_cancel" }),
       listen: (fn) => (pvpListener = fn),
+      rtt: () => rttMs,
     } : undefined;
     try {
       await playTag({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.tag.award, remote });
@@ -491,6 +500,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
       send: (inp) => send({ t: "pvp_in", ...inp }),
       quit: () => send({ t: "pvp_cancel" }),
       listen: (fn) => (pvpListener = fn),
+      rtt: () => rttMs,
     };
     try {
       await playArena({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.battle.award, remote });
@@ -598,6 +608,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     if (battling) return;
     closing = true;
     clearTimeout(retryTimer);
+    clearInterval(pingTimer);
     cancelAnimationFrame(raf);
     ws?.close();
     window.removeEventListener("keydown", onKey);
