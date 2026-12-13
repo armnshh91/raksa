@@ -4,24 +4,30 @@
 // pet dekat: elak dengan undur, lompat, atau Tahan (Remaja ke atas).
 // Setiap pukulan kena isi meter Super (supers.json: penuh pada 5). Semua tahap boleh guna Super:
 // Bayi/Kecil/Remaja = Super asas (×1.5); Dewasa = Super penuh watak itu dengan FX elemen. Tahan dibuka pada Remaja.
+// Kuasa & kesan sama dengan arena PvP (src/game/arena.ts, src/ui/minigame/arena.ts): formula damage, crit,
+// pengganda peluru ikut tahap, kombo, Super asas ×basicSuperMult; libasan, bintang hentaman, gelang & garisan Super.
 import supersData from "../../data/supers.json";
+import battleCfg from "../../data/battle.json";
+import arenaData from "../../data/arena.json";
 import { creature, type PetState } from "../../game/pet";
-import { damage, statsAt, type Archetype } from "../../game/rules";
-import archetypes from "../../data/archetypes.json";
+import { makeFighter } from "../../game/battle";
+import { specFor } from "../../game/pvpCore";
+import { damage } from "../../game/rules";
 import eggsData from "../../data/eggs.json";
 import { t } from "../../i18n";
 import { drawRunScene, PET_SCALE } from "../scene";
-import { drawSprite, loadImage } from "../sprites";
+import { drawSprite, loadImage, silhouette } from "../sprites";
 import { sfx } from "../sound";
 import { createFightControls } from "./controls";
 import { countdown, createShell, drawNumber, showResult } from "./shell";
 
 const DURATION = 20_000;
-const DUMMY_DEF = 10;
-const ATTACK_CD = 320;      // ms antara pukulan
-const COMBO_WINDOW = 650;   // pukulan seterusnya dalam tempoh ini = kombo
-const COMBO_MULT = 1.4;     // pukulan ke-3 kombo
-const BLOCK_MS = 450, BLOCK_CD = 700;
+const ATTACK_CD = battleCfg.attackCdMs;       // sama dengan PvP
+const COMBO_WINDOW = battleCfg.comboWindowMs;
+const COMBO_MULT = battleCfg.comboMult;       // pukulan ke-3 kombo
+const RANGED_MULT = arenaData.combat.rangedDamageByStage as Record<string, number>;
+const BLOCK_MS = battleCfg.blockMs, BLOCK_CD = battleCfg.blockCdMs;
+const INK = "#1E1B16";
 const STUN_MS = 800;
 const MOVE_SPEED = 72;      // piksel seni / s
 const GRAVITY = 640, JUMP_V = 235;
@@ -57,18 +63,24 @@ interface Spark { x: number; y: number; vx: number; vy: number; born: number; co
 export function playFight(o: { pet: PetState; hour: number; award: (score: number) => number | null }): Promise<FightStats | null> {
   return new Promise((resolve) => {
     const c = creature(o.pet.species);
-    const stats = statsAt(c.base, o.pet.level);
-    const arch = c.archetype as Archetype;
-    const a = archetypes[arch] as { passive: string; value: number; attack?: string };
-    const ranged = (c.attack ?? a.attack) === "range";
+    // Petarung yang sama seperti dalam PvP: crit, jenis jauh, Tahan & Super penuh ikut makeFighter.
+    const me = makeFighter(specFor(o.pet.species, o.pet.level), 0);
+    const stats = me.stats;
+    const arch = me.spec.archetype;
+    const ranged = me.ranged;
     const reach = ranged ? RANGE_REACH : REACH;
     const elem = (eggsData.color as Record<string, string>)[c.egg] ?? "#FFD84A";
-    const critP = a.passive === "crit" ? a.value : 0.1;
-    const canBlock = c.stage === "Remaja" || c.stage === "Dewasa";
-    const fullSuper = c.stage === "Dewasa" && !!c.super;
+    const critP = me.critChance;
+    const canBlock = me.canBlock;
+    const fullSuper = me.fullSuper;
     const superKey = c.super as keyof typeof supersData.supers | null;
+    // Patung sekuat pet sendiri (cermin PvP): DEF sama, jadi angka damage sama macam lawan sama level dalam PvP.
+    const dummyDef = stats.def;
+    const shotMult = ranged ? (RANGED_MULT[c.stage] ?? battleCfg.rangedDamage) : 1;
+    const hitDmg = (crit: boolean) =>
+      damage({ atk: stats.atk, def: dummyDef, attEgg: me.spec.egg, defEgg: me.spec.egg, attArch: arch, defArch: "Seimbang", attHpRatio: 1, crit }) * shotMult;
 
-    const expected = stats.atk * 50 / (50 + DUMMY_DEF) * (1 + 0.5 * critP);
+    const expected = stats.atk * 50 / (50 + dummyDef) * shotMult * (1 + 0.5 * critP);
     // Nyawa = ~38 pukulan biasa (~2 tekan sesaat selama 20s, termasuk kombo). Tahap boleh Tahan: 34 (hayunan patung makan masa).
     // Nyawa ≈ 28–30 pukulan biasa: masa bergerak & mengelak dikira, tapi masih boleh K.O. dalam 20s kalau aktif.
     const hpMax = Math.max(40, Math.round(expected * (canBlock ? 28 : 30)));
@@ -103,6 +115,17 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
     const sparks: Spark[] = [];
     let muzzleAt = -1e9;
     let trackY = 0; // dikemas kini setiap bingkai
+    // Kesan PvP (koordinat skrin): libasan melee, bintang hentaman, gelang tenaga, garisan Super, gegaran & kilat skrin
+    type Slash = { x: number; y: number; dir: number; born: number; big: boolean; miss: boolean };
+    type Star = { x: number; y: number; born: number; col: string; size: number };
+    type Ring = { x: number; y: number; born: number; col: string; max: number; ms: number };
+    type Beam = { x1: number; y1: number; x2: number; y2: number; born: number };
+    const slashes: Slash[] = [], stars: Star[] = [], rings: Ring[] = [], beams: Beam[] = [];
+    let shake = -1e9, shakeAmp = 1, shakeMs = 160, flashScreen = -1e9;
+    const quake = (now: number, amp: number, ms: number) => { shake = now; shakeAmp = amp; shakeMs = ms; };
+    const petH = () => (petImg ? petImg.height * P : 32);
+    /** Tengah badan pet (skrin). */
+    const petBody = () => ({ x: petCX(), y: Math.round(trackY - petY - petH() / 2) });
     /** Percikan elemen di titik kena (pixel kecil yang terpercik). */
     function burst(x: number, y: number, now: number, n: number) {
       for (let i = 0; i < n; i++) {
@@ -120,12 +143,16 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
     /** Jarak dari depan pet ke tepi kiri patung. */
     const gap = () => dummyX() - (petX + petW() / 2);
 
-    function landHit(dmg: number, crit: boolean, now: number, strength = 1) {
+    function landHit(dmg: number, crit: boolean, now: number, strength = 1, hy?: number) {
       hp = Math.max(0, hp - dmg);
       hits++; shell.counter.textContent = String(hits);
       flashUntil = now + 70;
       leanV += 60 * strength;
       pops.push({ n: dmg, x: dummyX() + 10 + (Math.random() * 10 - 5), y: 0, born: now, crit });
+      if (hy !== undefined && strength < 3) { // bintang hentaman macam PvP (Super ada kesan sendiri)
+        stars.push({ x: dummyX() + 2, y: Math.round(trackY - hy), born: now, col: crit ? "#FFD84A" : "#FFFFFF", size: (crit ? 9 : 6) * P });
+        if (crit) quake(now, 2, 180);
+      }
       if (hp <= 0 && phase === "fight") { phase = "ko"; koAt = now; banner.textContent = t("fight.ko"); sfx("ko"); }
       else sfx(crit ? "crit" : "punch");
     }
@@ -134,14 +161,19 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
       if (phase !== "fight" || now < stunUntil || now - lastAttack < ATTACK_CD) return;
       lastAttack = now; lungeAt = now;
       // Melee: kena hanya bila menghadap patung dan cukup dekat. Range: peluru ikut arah berpaling.
-      if (!ranged && (facing < 0 || gap() > reach)) { whiffAt = now; combo = 0; sfx("whiff"); return; } // tumbukan angin
+      if (!ranged && (facing < 0 || gap() > reach)) { // tumbukan angin
+        whiffAt = now; combo = 0; sfx("whiff");
+        const b = petBody(); slashes.push({ x: b.x + facing * (petW() / 2 - 6), y: b.y, dir: facing, born: now, big: false, miss: true });
+        return;
+      }
       if (ranged && facing < 0) { sfx("shot"); muzzleAt = now; shots.push({ x: petX - petW() / 2 - 2, hy: petY + (petImg ? petImg.height * P : 32) * 0.45, dmg: 0, crit: false, strength: 0, dir: -1 }); combo = 0; return; }
       if (ranged && gap() > reach) { whiffAt = now; combo = 0; sfx("whiff"); return; }
       combo = now - lastHit < COMBO_WINDOW ? combo + 1 : 1;
       lastHit = now;
       const crit = Math.random() < critP;
-      let dmg = damage({ atk: stats.atk, def: DUMMY_DEF, attEgg: c.egg, defEgg: c.egg, attArch: arch, defArch: "Seimbang", attHpRatio: 1, crit });
-      if (combo >= 3) { dmg = Math.round(dmg * COMBO_MULT); combo = 0; }
+      let dmg = hitDmg(crit);
+      if (combo >= 3) { dmg *= COMBO_MULT; combo = 0; }
+      dmg = Math.max(1, Math.round(dmg));
       const wasReady = meter >= SUPER_MAX;
       meter = Math.min(SUPER_MAX, meter + supersData.meter.perLandedHit);
       if (!wasReady && meter >= SUPER_MAX) setTimeout(() => sfx("superReady"), 120);
@@ -151,7 +183,9 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
         muzzleAt = now; sfx("shot");
         shots.push({ x: petX + petW() / 2 + 2, hy, dmg, crit, strength, dir: 1 });
       } else {
-        landHit(dmg, crit, now, strength);
+        const b = petBody();
+        slashes.push({ x: b.x + facing * (petW() / 2 - 6), y: b.y, dir: facing, born: now, big: crit || strength > 1, miss: false });
+        landHit(dmg, crit, now, strength, hy);
         burst(dummyX() + 1, trackY - hy, now, crit ? 9 : 5);
       }
     }
@@ -170,14 +204,29 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
       // Super ialah serangan jarak jauh (tenaga elemen), jadi tak perlu dekat
       if (phase !== "fight" || meter < SUPER_MAX || now < stunUntil) return;
       meter = 0; superAt = now; lungeAt = now; sfx("super");
-      const crit = superKey === "Bayang" && fullSuper ? true : Math.random() < critP;
+      const b = petBody();
+      rings.push({ x: b.x, y: b.y, born: now, col: elem, max: 22 * P, ms: 380 }, { x: b.x, y: b.y, born: now + 120, col: "#FFFFFF", max: 14 * P, ms: 300 });
+      const name = fullSuper && superKey ? superKey : undefined;
+      const params = name ? (supersData.supers[name].params as Record<string, number | boolean>) : {};
+      const crit = params.autocrit === true || Math.random() < critP;
       let dmg = damage({
-        atk: stats.atk, def: DUMMY_DEF, attEgg: c.egg, defEgg: c.egg, attArch: arch, defArch: "Seimbang", attHpRatio: 1, crit,
-        superName: fullSuper && superKey ? superKey : undefined,
+        atk: stats.atk, def: dummyDef, attEgg: me.spec.egg, defEgg: me.spec.egg, attArch: arch, defArch: "Seimbang", attHpRatio: 1, crit,
+        superName: name,
       });
-      if (!fullSuper) dmg = Math.round(dmg * 1.5); // Super asas Remaja
-      // Super kena sedikit selepas animasi bermula
-      setTimeout(() => landHit(dmg, true, performance.now(), 3), 220);
+      if (!name) dmg *= battleCfg.basicSuperMult; // Super asas (sama dengan PvP)
+      dmg = Math.max(1, Math.round(dmg));
+      // Super kena selepas windup, macam PvP
+      setTimeout(() => {
+        if (phase !== "fight") return;
+        const t2 = performance.now(), src = petBody();
+        const hx = dummyX() + DUMMY[0].length * DS / 2, hyS = Math.round(trackY - DUMMY.length * DS * 0.55);
+        quake(t2, 2 * P, 380); flashScreen = t2;
+        beams.push({ x1: src.x, y1: src.y, x2: hx, y2: hyS, born: t2 });
+        rings.push({ x: hx, y: hyS, born: t2, col: elem, max: 28 * P, ms: 420 }, { x: hx, y: hyS, born: t2 + 90, col: "#FFFFFF", max: 18 * P, ms: 320 });
+        stars.push({ x: hx, y: hyS, born: t2, col: "#FFFFFF", size: 13 * P });
+        burst(hx, hyS, t2, 16);
+        landHit(dmg, true, t2, 3);
+      }, battleCfg.superWindupMs);
     }
 
     function finish(quitEarly: boolean) {
@@ -237,7 +286,7 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
           if (sh.dir < 0) { if (sh.x < -10) shots.splice(i, 1); continue; } // tembak ke kiri: terbang keluar skrin
           if (sh.x >= dummyX() + 2) {
             shots.splice(i, 1);
-            if (phase === "fight") { landHit(sh.dmg, sh.crit, now, sh.strength); burst(dummyX() + 2, trackY - sh.hy, now, sh.crit ? 9 : 6); }
+            if (phase === "fight") { landHit(sh.dmg, sh.crit, now, sh.strength, sh.hy); burst(dummyX() + 2, trackY - sh.hy, now, sh.crit ? 9 : 6); }
           }
         }
         // Gerak & lompat
@@ -264,6 +313,8 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
       const L = drawRunScene(g, { W: Wd, H: Hd, t: now, hour: o.hour, scroll: 0 });
       const track = L.trackY;
       trackY = track;
+      const sh = now - shake < shakeMs ? Math.round(Math.sin(now / 12) * shakeAmp) : 0;
+      if (sh) g.translate(sh, 0);
       // Had gerak: tepi kiri skrin hingga rapat patung (tak boleh tembus)
       if (petX < 0) petX = dummyX() - 40;
       petX = Math.max(petW() / 2 + 2, Math.min(dummyX() - petW() / 2 + 3, petX));
@@ -309,7 +360,15 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
         const py = Math.round(track - ph + bob - petY);
         const shW = Math.round(pw * 0.6 * Math.max(0.4, 1 - petY / 60));
         g.globalAlpha = 0.28; g.fillStyle = "#1E1B16"; g.fillRect(Math.round(petCX() - shW / 2), track, shW, 2); g.globalAlpha = 1;
+        const sa = now - superAt; // aura Super bermula (macam PvP)
+        if (sa >= 0 && sa < 260) {
+          g.globalAlpha = 0.5; g.fillStyle = elem;
+          const r = 4 + sa / 20;
+          for (let q = 0; q < 8; q++) g.fillRect(Math.round(petCX() + Math.cos(q * 0.785 + sa / 60) * (pw / 2 + r)), Math.round(py + ph / 2 + Math.sin(q * 0.785 + sa / 60) * (ph / 2 + r / 2)), 2, 2);
+          g.globalAlpha = 1;
+        }
         if (!(stunned && Math.floor(now / 90) % 2)) drawSprite(g, petImg, Math.round(px), Math.round(py), P, facing < 0);
+        if (now - superAt < 120) { g.globalAlpha = 0.6; drawSprite(g, silhouette(petImg, "#FFFFFF"), Math.round(px), Math.round(py), P, facing < 0); g.globalAlpha = 1; }
         if (now < blockUntil) { // perisai di depan pet
           g.globalAlpha = 0.85;
           const shx = facing > 0 ? Math.round(px + pw + 1) : Math.round(px - 4);
@@ -365,6 +424,66 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
         g.fillRect(mx, my - 1, 1, 3); g.fillRect(mx - 1, my, 3, 1);
         if (mf < 45) { g.fillStyle = elem; g.fillRect(mx + 2 * facing, my, 1, 1); g.fillRect(mx, my - 2, 1, 1); g.fillRect(mx, my + 2, 1, 1); }
       }
+      // Garisan tenaga Super (pet → patung)
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const b = beams[i], a = (now - b.born) / 260;
+        if (a >= 1) { beams.splice(i, 1); continue; }
+        const n = Math.max(1, Math.round(Math.hypot(b.x2 - b.x1, b.y2 - b.y1)));
+        g.globalAlpha = 1 - a;
+        for (let k = 0; k <= n; k++) {
+          const px = Math.round(b.x1 + (b.x2 - b.x1) * k / n), py = Math.round(b.y1 + (b.y2 - b.y1) * k / n);
+          g.fillStyle = elem; g.fillRect(px, py - 2 * P, 1, 5 * P);
+          g.fillStyle = "#FFFFFF"; g.fillRect(px, py - P, 1, 3 * P);
+        }
+        g.globalAlpha = 1;
+      }
+      // Gelang tenaga mengembang
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i], a = (now - r.born) / r.ms;
+        if (a >= 1) { rings.splice(i, 1); continue; }
+        if (a < 0) continue;
+        const rad = 3 * P + (r.max - 3 * P) * Math.sqrt(a), pts = Math.round(rad * 2);
+        const sz = a < 0.5 ? 2 * P : P;
+        g.globalAlpha = 1 - a; g.fillStyle = r.col;
+        for (let k = 0; k < pts; k++) {
+          const ang = (k / pts) * Math.PI * 2;
+          g.fillRect(Math.round(r.x + Math.cos(ang) * rad), Math.round(r.y + Math.sin(ang) * rad * 0.8), sz, sz);
+        }
+        g.globalAlpha = 1;
+      }
+      // Libasan melee: lengkok bulan sabit (warna elemen, teras putih, garis gelap)
+      for (let i = slashes.length - 1; i >= 0; i--) {
+        const sl = slashes[i], a = (now - sl.born) / 200;
+        if (a >= 1) { slashes.splice(i, 1); continue; }
+        const rad = (sl.big ? 14 : 11) * P, sweep = Math.min(1, a * 2.5);
+        const from = -1.2, to = -1.2 + 2.4 * sweep;
+        const fade = a < 0.45 ? 1 : 1 - (a - 0.45) / 0.55;
+        for (let ang = from; ang <= to; ang += 0.04) {
+          const mid = Math.sin(((ang - from) / 2.4) * Math.PI);
+          const th = Math.max(1, Math.round((sl.big ? 4 : 3) * mid));
+          for (let k = 0; k < th; k++) {
+            const r = rad - k * P;
+            const px = Math.round(sl.x + sl.dir * (3 * P + Math.cos(ang) * r)), py = Math.round(sl.y + Math.sin(ang) * r);
+            g.globalAlpha = (sl.miss ? 0.55 : 1) * fade;
+            g.fillStyle = k === 0 ? (sl.miss ? elem : INK) : k === 1 && th > 2 ? "#FFFFFF" : elem;
+            g.fillRect(px, py, P, P);
+          }
+        }
+        g.globalAlpha = 1;
+      }
+      // Bintang hentaman
+      for (let i = stars.length - 1; i >= 0; i--) {
+        const st = stars[i], a = (now - st.born) / 150;
+        if (a >= 1) { stars.splice(i, 1); continue; }
+        const r = Math.round(st.size * (0.5 + a * 0.5)), d = Math.round(r * 0.6);
+        g.globalAlpha = 1 - a * 0.6; g.fillStyle = INK;
+        g.fillRect(st.x - r - 1, st.y - 2, 2 * r + 3, 5); g.fillRect(st.x - 2, st.y - r - 1, 5, 2 * r + 3);
+        g.fillStyle = st.col;
+        g.fillRect(st.x - r, st.y - 1, 2 * r + 1, 3); g.fillRect(st.x - 1, st.y - r, 3, 2 * r + 1);
+        for (let k = 2; k <= d; k += 2) { g.fillRect(st.x - k, st.y - k, 2, 2); g.fillRect(st.x + k - 1, st.y - k, 2, 2); g.fillRect(st.x - k, st.y + k - 1, 2, 2); g.fillRect(st.x + k - 1, st.y + k - 1, 2, 2); }
+        g.fillStyle = "#FFFFFF"; g.fillRect(st.x - 2, st.y - 2, 5, 5);
+        g.globalAlpha = 1;
+      }
       // Percikan elemen
       for (let i = sparks.length - 1; i >= 0; i--) {
         const sp = sparks[i], age = (now - sp.born) / 1000;
@@ -388,6 +507,10 @@ export function playFight(o: { pet: PetState; hour: number; award: (score: numbe
         g.globalAlpha = 1;
       }
       while (pops.length > 20) pops.shift();
+      if (sh) g.setTransform(1, 0, 0, 1, 0, 0);
+      // Kilat skrin semasa Super kena
+      const fl = (now - flashScreen) / 160;
+      if (fl >= 0 && fl < 1) { g.globalAlpha = 0.45 * (1 - fl); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalAlpha = 1; }
 
       if (root.isConnected) requestAnimationFrame(frame);
     }
