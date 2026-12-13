@@ -1,11 +1,13 @@
-// Kawalan gaya battle bersama (Dummy Fight, Battle CPU, battle kawan nanti):
-// pad ◀ ▶ (tahan untuk gerak; tekan = berpaling), Lompat, Serang, Tahan (Remaja+), Super (meter 5 kotak).
-// Papan kekunci: A/D atau ←/→, W/↑/Space lompat, J serang, K tahan, L super, Esc keluar.
+// Kawalan gaya battle bersama (Dummy Fight, Battle CPU, arena PvP, kejar-kejar):
+// joystick analog bulat di kiri (seret tanpa lepas untuk gerak; arah = berpaling); butang bulat di kanan:
+// Serang (besar, tahan untuk ulang), Lompat, Super (meter 5 kotak), Tahan (Remaja+), Turun (arena).
+// Papan kekunci: A/D atau ←/→, W/↑/Space lompat, S/↓ turun, J serang, K tahan, L super, Esc keluar.
 import supersData from "../../data/supers.json";
 import type { BattleInput } from "../../game/battle";
 import { t } from "../../i18n";
 import { h } from "../dom";
 import { iconSvg, type IconName } from "../icons";
+import { bindPress, createJoystick } from "../joystick";
 
 export type FightInput = BattleInput & { down: boolean };
 export interface FightControls {
@@ -18,45 +20,51 @@ export interface FightControls {
 }
 
 const SUPER_MAX = supersData.meter.max;
+/** Tahan Serang: ulang setiap tempoh ini (cooldown sebenar tetap dikawal oleh game/server). */
+const ATTACK_REPEAT_MS = 150;
+
+/** Butang bulat: ikon + label kecil. */
+export function roundBtn(icon: IconName, label: string, cls: string): HTMLButtonElement {
+  const b = h("button", { type: "button", class: `btn mg-btn rnd ${cls}`, "aria-label": label, title: label }) as HTMLButtonElement;
+  b.innerHTML = `${iconSvg(icon, 40)}<span>${label}</span>`;
+  return b;
+}
 
 export function createFightControls(host: HTMLElement, o: { canBlock: boolean; onQuit: () => void; canDown?: boolean; /** Kejar-kejar: lari & lompat sahaja (tiada serang/super). */ moveOnly?: boolean }): FightControls {
-  const ctl = (icon: IconName, label: string, cls: string) => {
-    const b = h("button", { class: `btn mg-btn ${cls}`, "aria-label": label, title: label });
-    b.innerHTML = `${iconSvg(icon, 40)}<span>${label}</span>`;
-    return b;
-  };
-  const bLeft = ctl("left", t("fight.left"), "pad");
-  const bRight = ctl("right", t("fight.right"), "pad");
-  const bJump = ctl("jump", t("fight.jump"), o.moveOnly ? "primary big-btn" : "");
-  const bDown = ctl("down", t("fight.down"), "pad");
-  const bAttack = ctl("attack", t("fight.attack"), "primary big-btn");
-  const bBlock = ctl("block", t("fight.block"), "");
-  const bSuper = ctl("super", t("fight.super"), "super-btn");
+  const joy = createJoystick({ label: `${t("fight.left")} / ${t("fight.right")}` });
+  const bJump = roundBtn("jump", t("fight.jump"), o.moveOnly ? "a-main primary" : "a-jump");
+  const bDown = roundBtn("down", t("fight.down"), "a-down");
+  const bAttack = roundBtn("attack", t("fight.attack"), "a-main primary");
+  const bBlock = roundBtn("block", t("fight.block"), "a-block");
+  const bSuper = roundBtn("super", t("fight.super"), "a-super super-btn");
   const pips = h("div", { class: "pips" }, ...Array.from({ length: SUPER_MAX }, () => h("i")));
   bSuper.append(pips);
   host.classList.add("fight-controls");
+  const acts: HTMLElement[] = o.moveOnly
+    ? [...(o.canDown ? [bDown] : []), bJump]
+    : [...(o.canBlock ? [bBlock] : []), bSuper, ...(o.canDown ? [bDown] : []), bJump, bAttack];
   host.append(
-    h("div", { class: "mg-group dpad" }, bLeft, bRight, ...(o.canDown ? [bDown] : [])),
-    h("div", { class: "mg-group acts" }, ...(o.moveOnly ? [bJump] : [...(o.canBlock ? [bBlock] : []), bSuper, bJump, bAttack])));
+    h("div", { class: "mg-group dpad" }, joy.el),
+    h("div", { class: `mg-group acts cluster${o.moveOnly ? " move-only" : ""}` }, ...acts));
 
-  const st = { left: false, right: false, jump: false, attack: false, block: false, super: false, down: false };
+  const st = { jump: false, attack: false, block: false, super: false, down: false };
   let enabled = true;
-  type Tap = "jump" | "attack" | "block" | "super" | "down";
+  type Tap = keyof typeof st;
   const press = (k: Tap) => { if (enabled) st[k] = true; };
-  const tap = (b: HTMLElement, k: Tap) =>
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); press(k); });
-  tap(bAttack, "attack"); tap(bBlock, "block"); tap(bSuper, "super"); tap(bJump, "jump"); tap(bDown, "down");
-  const hold = (b: HTMLElement, k: "left" | "right") => {
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); st[k] = true; b.setPointerCapture?.(e.pointerId); b.classList.add("held"); });
-    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { st[k] = false; b.classList.remove("held"); });
-  };
-  hold(bLeft, "left"); hold(bRight, "right");
+  const stops = [
+    bindPress(bAttack, () => press("attack"), ATTACK_REPEAT_MS),
+    bindPress(bBlock, () => press("block")),
+    bindPress(bSuper, () => press("super")),
+    bindPress(bJump, () => press("jump")),
+    bindPress(bDown, () => press("down")),
+  ];
 
   const keysL = ["ArrowLeft", "KeyA"], keysR = ["ArrowRight", "KeyD"];
+  let kL = false, kR = false;
   const onKey = (e: KeyboardEvent) => {
     const down = e.type === "keydown";
-    if (keysL.includes(e.code)) { st.left = down; bLeft.classList.toggle("held", down); e.preventDefault(); return; }
-    if (keysR.includes(e.code)) { st.right = down; bRight.classList.toggle("held", down); e.preventDefault(); return; }
+    if (keysL.includes(e.code)) { kL = down; joy.setKeys(kL, kR); e.preventDefault(); return; }
+    if (keysR.includes(e.code)) { kR = down; joy.setKeys(kL, kR); e.preventDefault(); return; }
     if (!down || e.repeat) return;
     if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); press("jump"); }
     else if (o.canDown && ["ArrowDown", "KeyS"].includes(e.code)) { e.preventDefault(); press("down"); }
@@ -70,7 +78,7 @@ export function createFightControls(host: HTMLElement, o: { canBlock: boolean; o
 
   return {
     take() {
-      const r: FightInput = { ...st, left: enabled && st.left, right: enabled && st.right };
+      const r: FightInput = { ...st, left: enabled && joy.left, right: enabled && joy.right };
       st.jump = st.attack = st.block = st.super = st.down = false;
       return r;
     },
@@ -79,11 +87,14 @@ export function createFightControls(host: HTMLElement, o: { canBlock: boolean; o
       [...pips.children].forEach((p, i) => p.classList.toggle("on", i < Math.floor(meter)));
     },
     setEnabled(on) {
+      if (on === enabled) return;
       enabled = on;
-      for (const b of [bAttack, bBlock, bSuper, bJump, bLeft, bRight, bDown]) b.disabled = !on;
-      if (!on) { st.left = st.right = false; bLeft.classList.remove("held"); bRight.classList.remove("held"); }
+      for (const b of [bAttack, bBlock, bSuper, bJump, bDown]) b.disabled = !on;
+      joy.setEnabled(on);
+      if (!on) { kL = kR = false; stops.forEach((s) => s()); }
     },
     dispose() {
+      stops.forEach((s) => s());
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
     },

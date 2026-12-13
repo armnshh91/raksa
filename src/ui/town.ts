@@ -16,6 +16,8 @@ import { virtualKeyboard } from "./keyboard";
 import { playArena, type RemoteArena } from "./minigame/arena";
 import { openFriends, type FriendsPanel } from "./friends";
 import { playTag, type RemoteTag } from "./minigame/tag";
+import { bindPress, createJoystick } from "./joystick";
+import { roundBtn } from "./minigame/controls";
 
 interface Avatar {
   id: string; name: string; user: string; species: string; level: number;
@@ -58,17 +60,13 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   const input = h("input", { type: "text", maxlength: CHAT.maxLen, enterkeyhint: "send", autocomplete: "off", placeholder: t("town.say") });
   const chatForm = h("form", { class: "town-chat", hidden: true }, input, h("button", { type: "submit", class: "btn primary" }, t("town.send")));
   const hint = h("p", { class: "run-hint" }, t("town.hint"));
-  const ctl = (icon: IconName, label: string, cls = "") => {
-    const b = h("button", { type: "button", class: `btn mg-btn ${cls}`, "aria-label": label, title: label });
-    b.innerHTML = `${iconSvg(icon, 40)}<span>${label}</span>`;
-    return b;
-  };
-  const bLeft = ctl("left", t("fight.left"), "pad"), bRight = ctl("right", t("fight.right"), "pad");
-  const bDown = ctl("down", t("town.down")), bJump = ctl("jump", t("fight.jump"), "primary"), bChat = ctl("chat", t("town.chat"));
-  const bPvp = ctl("battle", t("pvp.btn"));
+  // Joystick analog di kiri, butang bulat di kanan (sama gaya dengan battle)
+  const joy = createJoystick({ label: `${t("fight.left")} / ${t("fight.right")}` });
+  const bDown = roundBtn("down", t("town.down"), "a-down"), bJump = roundBtn("jump", t("fight.jump"), "a-main primary");
+  const bChat = roundBtn("chat", t("town.chat"), "a-chat"), bPvp = roundBtn("battle", t("pvp.btn"), "a-pvp");
   const controls = h("div", { class: "mg-controls fight-controls town-controls" },
-    h("div", { class: "mg-group dpad" }, bLeft, bRight),
-    h("div", { class: "mg-group acts" }, bPvp, bChat, bDown, bJump));
+    h("div", { class: "mg-group dpad" }, joy.el),
+    h("div", { class: "mg-group acts cluster town-acts" }, bPvp, bChat, bDown, bJump));
   const root = h("div", { class: "runner town" }, cv, layer, hud, log, h("div", { class: "spacer" }), hint, chatForm, controls);
   app().append(root);
   // Zum supaya seluruh tinggi bandar + ruang HUD (atas) & butang (bawah) muat: tak rasa sempit.
@@ -464,7 +462,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     root.querySelectorAll(".overlay").forEach((o) => o.remove());
     closeChat();
     battling = true;
-    st.left = st.right = false;
+    joy.reset(); kL = kR = false;
     const remote: RemoteTag | undefined = m ? {
       me: m.me, it: m.it, players: m.fighters.map((f) => ({ species: f.species, name: f.name, user: f.user })),
       send: (inp) => send({ t: "pvp_in", ...inp }),
@@ -486,7 +484,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     root.querySelectorAll(".overlay").forEach((o) => o.remove());
     closeChat();
     battling = true;
-    st.left = st.right = false;
+    joy.reset(); kL = kR = false;
     const remote: RemoteArena = {
       me: m.me, mode: m.mode,
       fighters: m.fighters.map((f) => ({ spec: toSpec(f.species, f.level), name: f.name, user: f.user, team: f.team })),
@@ -505,20 +503,16 @@ export function enterTown(pet: PetState, opts: TownOptions) {
 
   // ---------- Input ----------
   const st: WalkInput = { ...NO_WALK };
-  const hold = (b: HTMLElement, k: "left" | "right") => {
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); st[k] = true; b.setPointerCapture?.(e.pointerId); b.classList.add("held"); });
-    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { st[k] = false; b.classList.remove("held"); });
-  };
-  hold(bLeft, "left"); hold(bRight, "right");
-  bJump.addEventListener("pointerdown", (e) => { e.preventDefault(); st.jump = true; });
-  bDown.addEventListener("pointerdown", (e) => { e.preventDefault(); st.down = true; });
+  let kL = false, kR = false; // papan kekunci (joystick ikut)
+  bindPress(bJump, () => { st.jump = true; });
+  bindPress(bDown, () => { st.down = true; });
   bChat.addEventListener("click", () => (chatting() ? closeChat() : openChat()));
   const onKey = (e: KeyboardEvent) => {
     if (battling) return; // kawalan battle ambil alih
     if (document.activeElement instanceof HTMLInputElement) return; // sedang menaip (chat / kod)
     const down = e.type === "keydown";
-    if (["ArrowLeft", "KeyA"].includes(e.code)) { st.left = down; e.preventDefault(); return; }
-    if (["ArrowRight", "KeyD"].includes(e.code)) { st.right = down; e.preventDefault(); return; }
+    if (["ArrowLeft", "KeyA"].includes(e.code)) { kL = down; joy.setKeys(kL, kR); e.preventDefault(); return; }
+    if (["ArrowRight", "KeyD"].includes(e.code)) { kR = down; joy.setKeys(kL, kR); e.preventDefault(); return; }
     if (!down || e.repeat) return;
     if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); st.jump = true; }
     else if (["ArrowDown", "KeyS"].includes(e.code)) { e.preventDefault(); st.down = true; }
@@ -562,6 +556,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     if (!root.isConnected) return;
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
+    st.left = joy.left; st.right = joy.right;
     if ((chatting() && document.activeElement === input) || battling) { st.left = st.right = false; st.jump = false; }
     stepWalker(walker, st, dt, now, plats);
     st.jump = false; st.down = false;
