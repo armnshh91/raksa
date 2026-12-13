@@ -62,11 +62,11 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   const hint = h("p", { class: "run-hint" }, t("town.hint"));
   // Joystick analog di kiri, butang bulat di kanan (sama gaya dengan battle)
   const joy = createJoystick({ label: `${t("fight.left")} / ${t("fight.right")}` });
-  const bDown = roundBtn("down", t("town.down"), "a-down"), bJump = roundBtn("jump", t("fight.jump"), "a-jump");
+  const bDown = roundBtn("down", t("town.down"), "a-down"), bJump = roundBtn("jump", t("fight.jump"), "a-main primary");
   const bChat = roundBtn("chat", t("town.chat"), "a-chat"), bPvp = roundBtn("battle", t("pvp.btn"), "a-pvp");
   const controls = h("div", { class: "mg-controls fight-controls town-controls" },
-    h("div", { class: "mg-group dpad" }, joy.el, h("div", { class: "move-acts" }, bJump, bDown)),
-    h("div", { class: "mg-group acts cluster town-acts" }, bPvp, bChat));
+    h("div", { class: "mg-group dpad" }, joy.el),
+    h("div", { class: "mg-group acts cluster town-acts" }, bPvp, bChat, bDown, bJump));
   const root = h("div", { class: "runner town" }, cv, layer, hud, log, h("div", { class: "spacer" }), hint, chatForm, controls);
   app().append(root);
   // Zum supaya seluruh tinggi bandar + ruang HUD (atas) & butang (bawah) muat: tak rasa sempit.
