@@ -29,13 +29,16 @@ export function createJoystick(o: { label: string }): Joystick {
   let kx = 0, ky = 0;   // offset tombol, nisbah -1..1
   let keyL = false, keyR = false;
 
+  // Ukuran zon diambil sekali setiap sentuhan: membaca susun atur pada setiap pointermove melambatkan bingkai.
+  let box = { r: new DOMRect(), w: 1, hgt: 1, rot: false, base: 0 };
+  const measure = () => { box = { r: el.getBoundingClientRect(), w: el.offsetWidth || 1, hgt: el.offsetHeight || 1, rot: frameRotated(), base: base.offsetWidth }; };
   /** Kedudukan sentuhan dalam koordinat zon (piksel CSS, sebelum skala/putaran). */
   const local = (e: PointerEvent) => {
-    const r = el.getBoundingClientRect(), w = el.offsetWidth || 1, hgt = el.offsetHeight || 1;
-    if (frameRotated()) return { x: ((e.clientY - r.top) / r.height) * w, y: ((r.right - e.clientX) / r.width) * hgt };
+    const { r, w, hgt } = box;
+    if (box.rot) return { x: ((e.clientY - r.top) / r.height) * w, y: ((r.right - e.clientX) / r.width) * hgt };
     return { x: ((e.clientX - r.left) / r.width) * w, y: ((e.clientY - r.top) / r.height) * hgt };
   };
-  const travel = () => base.offsetWidth * 0.42;
+  const travel = () => (pid !== null ? box.base : base.offsetWidth) * 0.42;
   const dirOf = () => {
     if (pid !== null) return kx < -DEAD ? -1 : kx > DEAD ? 1 : 0;
     return keyL && !keyR ? -1 : keyR && !keyL ? 1 : 0;
@@ -61,18 +64,20 @@ export function createJoystick(o: { label: string }): Joystick {
   };
   const release = (e: PointerEvent) => {
     if (e.pointerId !== pid) return;
-    pid = null; kx = ky = 0;
+    pid = null; window.removeEventListener("resize", measure); kx = ky = 0;
     paint();
   };
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     if (!enabled || pid !== null) return;
     pid = e.pointerId;
+    measure();
+    window.addEventListener("resize", measure);
     try { el.setPointerCapture(e.pointerId); } catch { /* pointer tiada (contoh event sintetik) */ }
     // Bulatan muncul di bawah jari, tapi kekal penuh dalam zon
-    const p = local(e), R = base.offsetWidth / 2;
-    bx = Math.min(el.offsetWidth - R, Math.max(R, p.x));
-    by = Math.min(el.offsetHeight - R, Math.max(R, p.y));
+    const p = local(e), R = box.base / 2;
+    bx = Math.min(box.w - R, Math.max(R, p.x));
+    by = Math.min(box.hgt - R, Math.max(R, p.y));
     track(e);
   });
   el.addEventListener("pointermove", (e) => { if (e.pointerId === pid) { e.preventDefault(); track(e); } });
@@ -89,7 +94,7 @@ export function createJoystick(o: { label: string }): Joystick {
       el.classList.toggle("off", !on);
       if (!on) this.reset();
     },
-    reset() { pid = null; kx = ky = 0; keyL = keyR = false; paint(); },
+    reset() { pid = null; window.removeEventListener("resize", measure); kx = ky = 0; keyL = keyR = false; paint(); },
   };
 }
 

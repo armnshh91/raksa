@@ -1,3 +1,4 @@
+import { isIOS } from "./orientation";
 // Halang zoom di phone (iOS abaikan user-scalable=no): pinch & double-tap semasa main.
 const FIELD = "input, textarea, select, [contenteditable]";
 
@@ -9,6 +10,7 @@ let retry = 0;
 /** iOS (iPhone & iPad) kadang kekal zoom selepas pusing skrin. Tulis semula meta viewport untuk paksa skala 1,
  *  dan cuba semula beberapa kali (iPad lambat siap pusing) selagi skala belum kembali 1. */
 export function resetZoom() {
+  if (!isIOS() && !zoomed()) return; // Android patuh user-scalable=no; tulis semula viewport hanya memaksa susun atur semula
   const m = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (!m) return;
   const once = () => {
@@ -26,7 +28,12 @@ export function blockZoom() {
   let tm = 0;
   const later = () => { resetZoom(); clearTimeout(tm); tm = window.setTimeout(resetZoom, 400); };
   window.addEventListener("orientationchange", later);
-  window.addEventListener("resize", later);
+  // Hanya bila saiz betul-betul berubah (menulis viewport boleh cetuskan resize lagi → gelung)
+  let size = "";
+  window.addEventListener("resize", () => {
+    const s = `${window.innerWidth}x${window.innerHeight}`;
+    if (s !== size) { size = s; later(); }
+  });
   screen.orientation?.addEventListener?.("change", later);
   window.visualViewport?.addEventListener("resize", () => { if (zoomed()) later(); });
   // Kembali ke app (contoh: tukar tab / buka semula PWA) selepas pusing di luar app

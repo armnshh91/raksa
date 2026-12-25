@@ -55,6 +55,21 @@ describe("PvP rooms", () => {
     expect(pvp.roomOf(a)).toBeNull();
   });
 
+  it("game time keeps up with real time even when timers fire late", async () => {
+    vi.useFakeTimers();
+    const { pvp, mk, last } = setup();
+    const a = mk("a"), b = mk("b");
+    await pvp.create(a);
+    await pvp.join(b, last(a, "pvp_room").code);
+    vi.advanceTimersByTime(COUNTDOWN_MS);
+    const real = globalThis.setTimeout; // pemasa yang sentiasa lewat 12ms (macam Windows / CPU sesak)
+    globalThis.setTimeout = (fn, ms, ...r) => real(fn, ms + 12, ...r);
+    try { vi.advanceTimersByTime(10_000); } finally { globalThis.setTimeout = real; }
+    expect(last(a, "pvp_s").ms).toBeGreaterThan(9_850);
+    expect(last(a, "pvp_s").ms).toBeLessThanOrEqual(10_010);
+    pvp.forfeit(a); pvp.forfeit(b);
+  });
+
   it("leaving mid-fight is a forfeit; leaving a waiting room just closes it", async () => {
     const { pvp, mk, last } = setup();
     const a = mk("a"), b = mk("b"), c = mk("c");

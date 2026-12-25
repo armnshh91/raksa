@@ -71,8 +71,10 @@ export function fitWorldCanvas(cv: HTMLCanvasElement, g: CanvasRenderingContext2
     const short = Math.min(w, hgt);
     const k = Math.max(1, minShort ? Math.floor(short / minShort) : Math.round(short / targetShort));
     size.k = k; size.W = Math.ceil(w / k); size.H = Math.ceil(hgt / k);
-    cv.width = size.W; cv.height = size.H;
-    g.imageSmoothingEnabled = false;
+    if (cv.width !== size.W || cv.height !== size.H) { // set semula saiz = kanvas dikosongkan
+      cv.width = size.W; cv.height = size.H;
+      g.imageSmoothingEnabled = false;
+    }
     cv.style.width = `${size.W * k}px`;
     cv.style.height = `${size.H * k}px`;
     cv.style.left = `${Math.floor((w - size.W * k) / 2)}px`;

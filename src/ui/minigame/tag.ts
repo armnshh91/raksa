@@ -4,9 +4,9 @@
 import { ARENA, ARENA_W, PLATS } from "../../game/arena";
 import { creature, petName, type PetState } from "../../game/pet";
 import { createTag, NO_TAG_INPUT, stepTag, TAG_ROUND_MS, tagCpuInput, type TagState } from "../../game/tag";
-import { Predictor, SnapBuffer } from "./netsync";
+import { PREDICT_STEP_MS, Predictor, SnapBuffer } from "./netsync";
 import { t } from "../../i18n";
-import { h } from "../dom";
+import { h, setPct, setText } from "../dom";
 import { sfx } from "../sound";
 import { drawSprite, loadImage, silhouette } from "../sprites";
 import { buildBackdrop, drawPlank, moodAt, PARALLAX, type Mood } from "../townArt";
@@ -44,7 +44,6 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
     })();
     const s: TagState = createTag(R.players.length, Math.random);
     if (R.it >= 0) { s.f[s.it].freezeMs = 0; s.it = R.it; s.tagged = s.f.map((_, i) => (i === R.it ? 1 : 0)); }
-    const tx = s.f.map((f) => f.x);
     let phase: "count" | "play" | "end" | "done" = "count";
     let forfeit = false, youLeft = false;
 
@@ -63,16 +62,14 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
         if (m.it !== s.it) s.tagged[m.it] = (s.tagged[m.it] ?? 0) + 1;
         s.it = m.it;
         const fs = m.f as [number, number, number, number, number][];
-        fs.forEach(([x, y, facing, freeze, out], i) => {
-          const f = s.f[i]; tx[i] = x; f.freezeMs = freeze; f.out = !!out;
+        fs.forEach(([, y, facing, freeze, out], i) => {
+          const f = s.f[i]; f.freezeMs = freeze; f.out = !!out;
           if (i !== R.me || !ps) { f.y = y; f.facing = facing as 1 | -1; }
         });
         buf.push(m.ms, fs.map(([x, y]) => ({ x, y })), now);
         if (ps) { // betulkan ramalan pet sendiri ikut server
           const pm = ps.f[R.me], [sx, sy] = fs[R.me];
-          const rec = pred.reconcile(now, lag(), sx, sy);
-          if (rec.hard) { pm.x = sx; pm.y = sy; pm.vy = 0; }
-          else if (rec.dy) pm.y = Math.max(0, pm.y + rec.dy);
+          pred.reconcile(now, lag(), sx, sy, pm);
         }
         for (const [type, by, x, y, to] of m.ev as [string, number, number, number, number][]) s.events.push({ type: type as "tag", by, x, y, to: to >= 0 ? to : undefined });
         if (phase === "count") phase = "play";
@@ -124,7 +121,7 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
     }
 
     function frame(now: number) {
-      const dtMs = Math.min(50, now - last);
+      const simMs = Math.min(250, now - last), dtMs = Math.min(50, simMs); // simMs: ramalan kekal ikut masa sebenar walau bingkai tersekat
       last = now;
       if (phase === "count" && countdown(banner, t0, now)) phase = "play";
       const inp = ctl.take();
@@ -133,7 +130,6 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
         hint.classList.toggle("fade", s.ms > 3500);
         if (local) {
           stepTag(s, s.f.map((_, i) => (i === R.me ? inp : tagCpuInput(s, i, dtMs, Math.random))), dtMs);
-          s.f.forEach((f, i) => (tx[i] = f.x));
           if (s.over) { phase = "end"; endAt = now; banner.textContent = t("tag.timeUp"); }
         } else {
           const key = `${+inp.left}${+inp.right}`;
@@ -151,20 +147,25 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
             if (i === R.me) { f.freezeMs = s.f[i].freezeMs; return; }
             f.x = s.f[i].x; f.y = s.f[i].y; f.vy = 0; f.freezeMs = 1e9; // yang lain tak digerakkan di sini
           });
-          stepTag(ps, ps.f.map((_, i) => (i === R.me ? { ...NO_TAG_INPUT, left: inp.left, right: inp.right, jump: inp.jump, down: inp.down } : NO_TAG_INPUT)), dtMs);
+          const n = Math.max(1, Math.round(simMs / PREDICT_STEP_MS));
+          for (let k = 0; k < n; k++) {
+            const step = { left: inp.left, right: inp.right, jump: !k && inp.jump, down: !k && inp.down };
+            ps.over = false;
+            stepTag(ps, ps.f.map((_, i) => (i === R.me ? step : NO_TAG_INPUT)), simMs / n);
+          }
           for (const e of ps.events.splice(0)) if (e.type === "jump" && e.by === R.me) sfx("jump"); // bunyi terus
           const pm = ps.f[R.me], half = ARENA.combat.bodyWidth / 2;
-          pm.x = Math.min(ARENA_W - half, Math.max(half, pm.x + pred.step(dtMs)));
+          pm.x = Math.min(ARENA_W - half, Math.max(half, pm.x + pred.step(simMs)));
           pred.record(now, pm.x, pm.y);
           me.x = pm.x; me.y = pm.y; me.facing = pm.facing;
         }
       }
       if (phase === "end" && now - endAt > 1400) finish(false);
       const left = Math.max(0, TAG_ROUND_MS - s.ms);
-      timeFill.style.width = `${(100 * left) / TAG_ROUND_MS}%`;
-      shell.counter.textContent = String(Math.ceil(left / 1000));
+      setPct(timeFill, (100 * left) / TAG_ROUND_MS);
+      setText(shell.counter, String(Math.ceil(left / 1000)));
       const itName = R.players[s.it]?.name ?? "?";
-      itLine.textContent = s.it === R.me ? t("tag.youAreIt") : t("tag.isIt", { name: itName });
+      setText(itLine, s.it === R.me ? t("tag.youAreIt") : t("tag.isIt", { name: itName }));
       itLine.classList.toggle("me", s.it === R.me);
 
       for (const e of s.events.splice(0)) {

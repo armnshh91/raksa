@@ -1,7 +1,7 @@
 // Rangka bersama mini-game training: kanvas dunia penuh bingkai, HUD (tajuk, pembilang, masa, keluar),
 // sepanduk kiraan undur, ruang kawalan bawah, dan kad keputusan.
 import { t } from "../../i18n";
-import { app, h } from "../dom";
+import { app, h, setText } from "../dom";
 import { iconSvg } from "../icons";
 import { SCENE_W } from "../scene";
 import { frameRotated, setOrientation } from "../orientation";
@@ -67,7 +67,7 @@ export function countdown(banner: HTMLElement, t0: number, now: number): boolean
   const n = 3 - Math.floor((now - t0) / 700);
   const text = n > 0 ? String(n) : t("run.go");
   if (banner.dataset.n !== text) { banner.dataset.n = text; sfx(n > 0 ? "count" : "go"); }
-  banner.textContent = text;
+  setText(banner, text);
   if (n <= 0) { setTimeout(() => { if (banner.textContent === t("run.go")) banner.textContent = ""; }, 500); return true; }
   return false;
 }

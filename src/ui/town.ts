@@ -333,6 +333,8 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   type Lobby = { code: string; mode: RoomMode; host: string; players: { id: string; name: string; user: string; team: 0 | 1 }[] };
   let room: string | null = null, roomMode: RoomMode = "1v1", lobby: Lobby | null = null, pendingInvite = "", pendingFriend = "", battling = false;
   let pvpListener: ((m: any) => void) | null = null;
+  /** Semasa battle/kejar-kejar bandar disorok & tak dilukis (dua dunia serentak = lag di phone). */
+  function setBattling(on: boolean) { battling = on; root.hidden = on; }
   const roomChip = h("button", { type: "button", class: "chip pvp-chip", hidden: true, onclick: () => pvpPanel() });
   chanEl.after(roomChip);
   function setRoom(code: string | null, mode: RoomMode = "1v1") {
@@ -469,7 +471,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     setRoom(null);
     root.querySelectorAll(".overlay").forEach((o) => o.remove());
     closeChat();
-    battling = true;
+    setBattling(true);
     joy.reset(); kL = kR = false;
     const remote: RemoteTag | undefined = m ? {
       me: m.me, it: m.it, players: m.fighters.map((f) => ({ species: f.species, name: f.name, user: f.user })),
@@ -482,7 +484,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
       await playTag({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.tag.award, remote });
     } finally {
       pvpListener = null;
-      battling = false;
+      setBattling(false);
       if (root.isConnected) void setOrientation("landscape");
     }
   }
@@ -492,7 +494,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
     setRoom(null);
     root.querySelectorAll(".overlay").forEach((o) => o.remove());
     closeChat();
-    battling = true;
+    setBattling(true);
     joy.reset(); kL = kR = false;
     const remote: RemoteArena = {
       me: m.me, mode: m.mode,
@@ -506,7 +508,7 @@ export function enterTown(pet: PetState, opts: TownOptions) {
       await playArena({ pet, hour: localHour(Date.now(), pet.tzOffsetMin), award: opts.battle.award, remote });
     } finally {
       pvpListener = null;
-      battling = false;
+      setBattling(false);
       if (root.isConnected) void setOrientation("landscape");
     }
   }
@@ -564,10 +566,11 @@ export function enterTown(pet: PetState, opts: TownOptions) {
   let raf = 0;
   const frame = (now: number) => {
     if (!root.isConnected) return;
+    if (battling) { last = now; raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(1 / 30, (now - last) / 1000);
     last = now;
     st.left = joy.left; st.right = joy.right;
-    if ((chatting() && document.activeElement === input) || battling) { st.left = st.right = false; st.jump = false; }
+    if (chatting() && document.activeElement === input) { st.left = st.right = false; st.jump = false; }
     stepWalker(walker, st, dt, now, plats);
     st.jump = false; st.down = false;
     Object.assign(meAv, { x: walker.x, y: walker.y, face: walker.face, moving: walker.moving && walker.grounded });

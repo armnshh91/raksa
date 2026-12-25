@@ -7,12 +7,12 @@ import type { BattleEventType, FighterSpec } from "../../game/battle";
 import { creature, petName, type PetState } from "../../game/pet";
 import { specFor } from "../../game/pvpCore";
 import { t } from "../../i18n";
-import { h } from "../dom";
+import { h, setPct, setText } from "../dom";
 import { sfx } from "../sound";
 import { drawSprite, loadImage, silhouette } from "../sprites";
 import { buildBackdrop, drawPlank, moodAt, PARALLAX, type Mood } from "../townArt";
 import { createFightControls } from "./controls";
-import { Predictor, SnapBuffer } from "./netsync";
+import { PREDICT_STEP_MS, Predictor, SnapBuffer } from "./netsync";
 import { countdown, createShell, drawNumber, showResult } from "./shell";
 
 /** Server: 20 tick/s. Input sampai server purata separuh tick sebelum diproses. */
@@ -25,7 +25,7 @@ const FLOOR = 48;
 
 export interface ArenaFighterInfo { spec: FighterSpec; name: string; user: string; team: Team }
 type Snap = {
-  ms: number; f: [number, number, number, number, number, number, number, number, string[]][];
+  ms: number; f: [number, number, number, number, number, number, number, number, string[], number?, number?][];
   sh: [number, number, number, number, number][]; ev: [BattleEventType, number, number, number, number, number][];
 };
 export interface RemoteArena {
@@ -62,7 +62,6 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
     const MX = (x: number) => (mir ? ARENA_W - x : x);
     const mine = (i: number) => s.f[i].team === myTeam;
     const enemyNames = R.fighters.filter((f) => f.team !== myTeam).map((f) => f.name).join(" & ");
-    const tx = s.f.map((f) => MX(f.x));
     s.f.forEach((f) => { f.x = MX(f.x); f.facing = (mir ? -f.facing : f.facing) as 1 | -1; });
     let forfeit = false, youLeft = false;
     let phase: "count" | "fight" | "end" | "done" = "count";
@@ -70,6 +69,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
     const ps: ArenaState | null = local ? null : createArena(R.fighters.map((f) => f.spec), R.fighters.map((f) => f.team));
     if (ps) ps.f.forEach((f, i) => { f.x = s.f[i].x; f.facing = s.f[i].facing; });
     const buf = new SnapBuffer(), pred = new Predictor();
+    let mySlow = 0, mySuperMs = 0, shotsAt = 0; // dari server: untuk ramalan & peluru
     const lag = () => (R.rtt?.() ?? 100) + HALF_TICK_MS;
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__arena = { s, ps }; // ujian dalam browser sahaja
 
@@ -81,7 +81,6 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
         s.ms = snap.ms;
         snap.f.forEach((src, i) => {
           const f = s.f[i];
-          tx[i] = MX(src[0]);
           if (i !== R.me || !ps) { f.y = src[1]; f.facing = (mir ? -src[2] : src[2]) as 1 | -1; }
           f.hp = src[3]; f.meter = src[4]; f.stunMs = src[5]; f.invulnMs = src[6]; f.blockMs = src[7];
           f.statuses = src[8].map((kind) => ({ kind: kind as never, value: 0, ms: 0 }));
@@ -89,12 +88,12 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
         buf.push(snap.ms, snap.f.map((src) => ({ x: MX(src[0]), y: src[1] })), now);
         if (ps) { // betulkan ramalan pet sendiri ikut server
           const pm = ps.f[R.me], src = snap.f[R.me];
-          const rec = pred.reconcile(now, lag(), MX(src[0]), src[1]);
-          if (rec.hard) { pm.x = MX(src[0]); pm.y = src[1]; pm.vy = 0; }
-          else if (rec.dy) pm.y = Math.max(0, pm.y + rec.dy); // kekalkan vy: lompatan tak terputus
+          mySlow = src[9] ?? 0; mySuperMs = src[10] ?? 0;
+          pred.reconcile(now, lag(), MX(src[0]), src[1], pm);
         }
-        // Peluru bergerak setempat antara keadaan server (lihat frame)
-        s.shots = snap.sh.map(([id, from, x, y, dir]) => ({ id, from, x: MX(x), y, base: 0, dir: (mir ? -dir : dir) as 1 | -1, travelled: 0 }));
+        // Peluru bergerak setempat antara keadaan server (lihat frame); `base` = x asal dalam keadaan ini
+        shotsAt = snap.ms;
+        s.shots = snap.sh.map(([id, from, x, y, dir]) => ({ id, from, x: MX(x), y, base: MX(x), dir: (mir ? -dir : dir) as 1 | -1, travelled: 0 }));
         for (const [type, by, x, y, dmg, to] of snap.ev) s.events.push({ type, by, to: to >= 0 ? to : undefined, x: MX(x), y, dmg });
         if (phase === "count") phase = "fight";
       } else if (m.t === "pvp_end") {
@@ -189,7 +188,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
     }
 
     function frame(now: number) {
-      const dtMs = Math.min(50, now - last);
+      const simMs = Math.min(250, now - last), dtMs = Math.min(50, simMs); // simMs: ramalan kekal ikut masa sebenar walau bingkai tersekat
       last = now;
       if (phase === "count" && countdown(banner, t0, now)) phase = "fight";
       const inp = ctl.take();
@@ -198,7 +197,6 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
       if (local && phase === "fight") {
         hint.classList.toggle("fade", s.ms > 3500);
         stepArena(s, [inp, arenaCpuInput(s, 1, dtMs, Math.random)], dtMs, Math.random);
-        s.f.forEach((f, i) => (tx[i] = f.x));
         if (s.over) { phase = "end"; endAt = now; banner.textContent = s.koBy === "ko" ? t("fight.ko") : t("battle.time"); }
       } else if (phase === "fight" && !out) {
         hint.classList.toggle("fade", s.ms > 3500);
@@ -208,7 +206,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
           R.send({ l: mir ? inp.right : inp.left, r: mir ? inp.left : inp.right, j: inp.jump, a: inp.attack, b: inp.block, s: inp.super, d: inp.down });
         }
       }
-      if (out) { hint.textContent = t("pvp.youreOut"); hint.classList.remove("fade"); }
+      if (out) { setText(hint, t("pvp.youreOut")); hint.classList.remove("fade"); }
       if (!local) {
         // Pemain lain (dan aku bila tak boleh gerak): interpolasi antara keadaan server
         s.f.forEach((f, i) => { const p = buf.sample(i, now); if (p) { f.x = p.x; f.y = p.y; } });
@@ -217,31 +215,37 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
           ps.f.forEach((f, i) => {
             const src = s.f[i];
             f.hp = src.hp;
-            if (i === R.me) { f.stunMs = src.stunMs; f.statuses = []; return; }
+            if (i === R.me) { f.stunMs = src.stunMs; f.superMs = mySuperMs > 0 ? 1e6 : 0; f.statuses = mySlow ? [{ kind: "slow", value: mySlow, ms: 1e6 }] : []; return; }
             f.x = src.x; f.y = src.y; f.vy = 0; f.stunMs = 0; f.statuses = [];
           });
           ps.over = false; ps.shots = [];
           const mv = { ...NO_ARENA_INPUT, left: inp.left, right: inp.right, jump: inp.jump, down: inp.down };
-          stepArena(ps, ps.f.map((_, i) => (i === R.me ? mv : NO_ARENA_INPUT)), dtMs, Math.random);
+          const n = Math.max(1, Math.round(simMs / PREDICT_STEP_MS));
+          for (let k = 0; k < n; k++) {
+            const step = k ? { ...NO_ARENA_INPUT, left: inp.left, right: inp.right } : mv;
+            ps.over = false;
+            stepArena(ps, ps.f.map((_, i) => (i === R.me ? step : NO_ARENA_INPUT)), simMs / n, Math.random);
+          }
           for (const e of ps.events.splice(0)) if (e.type === "jump" && e.by === R.me) sfx("jump"); // bunyi terus, tanpa tunggu server
           const pm = ps.f[R.me];
-          pm.x = Math.min(ARENA_W - ARENA.combat.bodyWidth / 2, Math.max(ARENA.combat.bodyWidth / 2, pm.x + pred.step(dtMs)));
+          pm.x = Math.min(ARENA_W - ARENA.combat.bodyWidth / 2, Math.max(ARENA.combat.bodyWidth / 2, pm.x + pred.step(simMs)));
           pred.record(now, pm.x, pm.y);
           me.x = pm.x; me.y = pm.y; me.facing = pm.facing;
         }
         // Peluru: gerak setempat antara keadaan server supaya tak tersentak
-        for (const shot of s.shots) shot.x += shot.dir * ARENA.combat.shotSpeed * (dtMs / 1000);
+        const shotAge = Math.min(150, Math.max(0, buf.serverNow(now) - shotsAt));
+        for (const shot of s.shots) shot.x = shot.base + shot.dir * ARENA.combat.shotSpeed * (shotAge / 1000);
       }
       if (phase === "end" && now - endAt > 1400) finish(false);
       ctl.setMeter(me.meter);
       const left = Math.max(0, ARENA_ROUND_MS - s.ms);
-      timeFill.style.width = `${(100 * left) / ARENA_ROUND_MS}%`;
-      shell.counter.textContent = String(Math.ceil(left / 1000));
+      setPct(timeFill, (100 * left) / ARENA_ROUND_MS);
+      setText(shell.counter, String(Math.ceil(left / 1000)));
       s.f.forEach((f, i) => {
         const pct = Math.max(0, f.hp / f.hpMax);
-        bars[i].fill.style.width = `${pct * 100}%`;
+        setPct(bars[i].fill, pct * 100);
         bars[i].fill.classList.toggle("low", pct < 0.3);
-        bars[i].pct.textContent = f.hp <= 0 ? "K.O." : `${Math.ceil(pct * 100)}%`;
+        setText(bars[i].pct, f.hp <= 0 ? "K.O." : `${Math.ceil(pct * 100)}%`);
         bars[i].el.classList.toggle("ko", f.hp <= 0);
       });
 

@@ -16,6 +16,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** Tulis teks / lebar hanya bila berubah: aman dipanggil setiap bingkai tanpa paksa browser susun atur semula. */
+export function setText(el: HTMLElement, s: string) { if (el.textContent !== s) el.textContent = s; }
+const widths = new WeakMap<HTMLElement, number>();
+export function setPct(el: HTMLElement, pct: number) {
+  const v = Math.round(pct);
+  if (widths.get(el) !== v) { widths.set(el, v); el.style.width = `${v}%`; }
+}
+
 /** Bingkai 9:16. Skrin dipasang dalam #screen; toast & overlay duduk dalam bingkai juga. */
 export const app = () => document.getElementById("app")!;
 const screenEl = () => document.getElementById("screen")!;

@@ -33,14 +33,22 @@ async function goFullLandscape() {
       enteredFullscreen = true;
     }
   } catch { /* tiada sentuhan / tiada sokongan (iPhone) */ }
+  if (orientation() !== "landscape") return; // pemain dah keluar ke rumah semasa menunggu: jangan kunci landskap
   try { await so?.lock?.("landscape"); } catch { /* CSS putar bingkai */ }
 }
 
 // Jika keluar skrin penuh (contoh: pusing phone, butang back) semasa landskap: sentuhan seterusnya masuk semula.
+// Dihadkan: dulu SETIAP tekanan butang cuba masuk semula bila peranti menolak, jadi battle (banyak tekan) tersangkut-sangkut.
+const RETRY_GAP_MS = 5000, MAX_RETRY = 3;
+let retryAt = 0, retries = 0;
 if (typeof window !== "undefined") {
-  window.addEventListener("pointerdown", () => {
+  // pointerup, bukan pointerdown: browser hanya benarkan skrin penuh selepas sentuhan dilepaskan
+  window.addEventListener("pointerup", () => {
+    const now = performance.now();
+    if (now < retryAt || retries >= MAX_RETRY) return;
     if (isIOS() || orientation() !== "landscape" || document.fullscreenElement || !matchMedia("(pointer: coarse)").matches) return;
     if (!document.documentElement.requestFullscreen) return;
+    retryAt = now + RETRY_GAP_MS; retries++;
     void goFullLandscape();
   }, { capture: true, passive: true });
 }
@@ -49,6 +57,7 @@ export async function setOrientation(o: Orient): Promise<void> {
   const root = document.documentElement;
   if (orientation() === o && root.dataset.orient) return;
   root.dataset.orient = o;
+  retries = 0; retryAt = performance.now() + 1000;
   resetZoom();
   const so = screen.orientation as LockableOrientation | undefined;
   const touch = matchMedia("(pointer: coarse)").matches;

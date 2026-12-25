@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TICK_MS = 50;               // 20 tick/s
+const SUB_STEPS = 3;                      // fizik dilangkah 16.7ms, sama halus dengan ramalan di peranti (netsync.ts)
+const SUB_MS = TICK_MS / SUB_STEPS;
+const MAX_CATCHUP = 5;                    // server tersekat lebih lama dari ini: masa yang tertinggal dibuang
 export const COUNTDOWN_MS = 2100;         // sama dengan countdown() klien: 3-2-1 × 700ms
 export const CODE_TTL_MS = 15 * 60_000;   // kod luput 15 minit
 const MAX_INPUTS_PER_SEC = 60;
@@ -30,7 +33,9 @@ export function pack(s) {
   return {
     ms: Math.round(s.ms),
     f: s.f.map((f) => [r1(f.x), r1(f.y), f.facing, r1(f.hp), Math.round(f.meter * 100) / 100,
-      Math.round(f.stunMs), Math.round(f.invulnMs), Math.round(f.blockMs), f.statuses.map((x) => x.kind)]),
+      Math.round(f.stunMs), Math.round(f.invulnMs), Math.round(f.blockMs), f.statuses.map((x) => x.kind),
+      // Untuk ramalan pergerakan sendiri di peranti: kekuatan slow & masa windup super (tak boleh gerak)
+      f.statuses.find((x) => x.kind === "slow")?.value ?? 0, Math.round(f.superMs)]),
     sh: s.shots.map((x) => [x.id, x.from, r1(x.x), r1(x.y), x.dir]),
     ev: s.events.splice(0).map((e) => [e.type, e.by, r1(e.x), r1(e.y), Math.round(e.dmg ?? 0), e.to ?? -1]),
     ...(s.over ? { over: 1, winner: s.winner, koBy: s.koBy } : {}),
@@ -59,7 +64,7 @@ export function createPvp({ core, send, petOf }) {
   const members = (room) => room.players.filter((p) => !room.gone.has(p));
 
   function close(room) {
-    clearInterval(room.timer); clearTimeout(room.startTimer); clearTimeout(room.expire);
+    clearTimeout(room.timer); clearTimeout(room.startTimer); clearTimeout(room.expire);
     rooms.delete(room.code);
     for (const p of room.players) if (byPlayer.get(p.id) === room) byPlayer.delete(p.id);
   }
@@ -153,7 +158,7 @@ export function createPvp({ core, send, petOf }) {
       room.held = room.players.map(() => ({})); room.edge = room.players.map(() => ({})); room.inputs = room.players.map(() => [0, 0]);
       const fighters = room.pets.map((pt, i) => ({ species: pt.species, level: pt.level, name: pt.name, user: room.players[i].username, team: 0 }));
       room.players.forEach((p, me) => send(p, { t: "pvp_start", me, side: 0, mode: "tag", countdownMs: COUNTDOWN_MS, fighters, it: room.state.it }));
-      room.startTimer = setTimeout(() => { room.phase = "fight"; room.timer = setInterval(() => tick(room), TICK_MS); }, COUNTDOWN_MS);
+      room.startTimer = setTimeout(() => run(room), COUNTDOWN_MS);
       return;
     }
     // Pasukan mesti seimbang (setiap pasukan size/2)
@@ -169,10 +174,32 @@ export function createPvp({ core, send, petOf }) {
     room.held = room.players.map(() => ({})); room.edge = room.players.map(() => ({})); room.inputs = room.players.map(() => [0, 0]);
     const fighters = room.pets.map((pt, i) => ({ species: pt.species, level: pt.level, name: pt.name, user: room.players[i].username, team: room.teams[i] }));
     room.players.forEach((p, me) => send(p, { t: "pvp_start", me, side: room.teams[me], mode: room.mode, countdownMs: COUNTDOWN_MS, fighters }));
-    room.startTimer = setTimeout(() => {
-      room.phase = "fight";
-      room.timer = setInterval(() => tick(room), TICK_MS);
-    }, COUNTDOWN_MS);
+    room.startTimer = setTimeout(() => run(room), COUNTDOWN_MS);
+  }
+
+  /**
+   * Gelung lawan ikut jam sebenar. setInterval(50) selalunya lewat (55–62ms), jadi masa game jadi lebih perlahan
+   * dari peranti pemain dan pet asyik ditarik balik. Di sini setiap tick dijadual ikut masa mula, dan tick yang
+   * tertinggal dikejar.
+   */
+  function run(room) {
+    room.phase = "fight";
+    let next = performance.now() + TICK_MS;
+    const loop = () => {
+      const now = performance.now();
+      if (now - next > MAX_CATCHUP * TICK_MS) next = now;
+      let n = 0;
+      while (next <= now + 1) { next += TICK_MS; n++; }
+      if (n) tick(room, n);
+      if (rooms.get(room.code) === room) room.timer = setTimeout(loop, Math.max(1, next - performance.now()));
+    };
+    room.timer = setTimeout(loop, TICK_MS);
+  }
+
+  /** Langkah `n` tick. Tekanan baru (lompat, serang...) dikira sekali sahaja, pada langkah pertama. */
+  function advance(n, ins, step) {
+    const held = ins.map(({ left, right }) => ({ left, right }));
+    for (let k = 0; k < n * SUB_STEPS; k++) step(k ? held : ins);
   }
 
   function input(me, m, now = Date.now()) {
@@ -189,10 +216,10 @@ export function createPvp({ core, send, petOf }) {
     if (m.j) e.jump = true; if (m.a) e.attack = true; if (m.b) e.block = true; if (m.s) e.super = true; if (m.d) e.down = true;
   }
 
-  function tickTag(room) {
+  function tickTag(room, n) {
     const ins = room.players.map((_, i) => ({ left: !!room.held[i].left, right: !!room.held[i].right, jump: !!room.edge[i].jump, down: !!room.edge[i].down }));
     room.edge = room.players.map(() => ({}));
-    core.stepTag(room.state, ins, TICK_MS);
+    advance(n, ins, (i) => core.stepTag(room.state, i, SUB_MS));
     const msg = { t: "pvp_s", ...packTag(room.state) };
     for (const p of members(room)) send(p, msg);
     if (room.state.over) {
@@ -203,12 +230,12 @@ export function createPvp({ core, send, petOf }) {
     }
   }
 
-  function tick(room) {
-    if (room.mode === "tag") return tickTag(room);
+  function tick(room, n) {
+    if (room.mode === "tag") return tickTag(room, n);
     const ins = room.players.map((_, i) => ({ left: !!room.held[i].left, right: !!room.held[i].right,
       jump: !!room.edge[i].jump, attack: !!room.edge[i].attack, block: !!room.edge[i].block, super: !!room.edge[i].super, down: !!room.edge[i].down }));
     room.edge = room.players.map(() => ({}));
-    core.stepArena(room.state, ins, TICK_MS, Math.random);
+    advance(n, ins, (i) => core.stepArena(room.state, i, SUB_MS, Math.random));
     const msg = { t: "pvp_s", ...pack(room.state) };
     for (const p of members(room)) send(p, msg);
     if (room.state.over) {
