@@ -13,7 +13,7 @@ import { drawSprite, loadImage, silhouette } from "../sprites";
 import { buildBackdrop, drawPlank, moodAt, PARALLAX, type Mood } from "../townArt";
 import { createFightControls } from "./controls";
 import { PREDICT_STEP_MS, Predictor, SnapBuffer } from "./netsync";
-import { countdown, createShell, drawNumber, showResult } from "./shell";
+import { countdown, createShell, drawNumber, endCountdown, showResult } from "./shell";
 
 /** Server: 20 tick/s. Input sampai server purata separuh tick sebelum diproses. */
 const HALF_TICK_MS = 25;
@@ -95,7 +95,7 @@ export function playArena(o: { pet: PetState; hour: number; award: (won: boolean
         shotsAt = snap.ms;
         s.shots = snap.sh.map(([id, from, x, y, dir]) => ({ id, from, x: MX(x), y, base: MX(x), dir: (mir ? -dir : dir) as 1 | -1, travelled: 0 }));
         for (const [type, by, x, y, dmg, to] of snap.ev) s.events.push({ type, by, to: to >= 0 ? to : undefined, x: MX(x), y, dmg });
-        if (phase === "count") phase = "fight";
+        if (phase === "count") { phase = "fight"; endCountdown(banner); } // server mula dulu: jangan tinggalkan "1" di skrin
       } else if (m.t === "pvp_end") {
         s.over = true;
         s.winner = m.winner === "draw" || m.winner === null ? "draw" : (m.winner as Team);

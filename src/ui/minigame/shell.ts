@@ -68,8 +68,16 @@ export function countdown(banner: HTMLElement, t0: number, now: number): boolean
   const text = n > 0 ? String(n) : t("run.go");
   if (banner.dataset.n !== text) { banner.dataset.n = text; sfx(n > 0 ? "count" : "go"); }
   setText(banner, text);
-  if (n <= 0) { setTimeout(() => { if (banner.textContent === t("run.go")) banner.textContent = ""; }, 500); return true; }
+  if (n <= 0) { clearGo(banner); return true; }
   return false;
+}
+const clearGo = (banner: HTMLElement) => setTimeout(() => { if (banner.textContent === t("run.go")) banner.textContent = ""; }, 500);
+
+/** Tamatkan kiraan undur sekarang (keadaan pertama dari server tiba sebelum kiraan di peranti habis). */
+export function endCountdown(banner: HTMLElement) {
+  if (banner.dataset.n !== t("run.go")) { banner.dataset.n = t("run.go"); sfx("go"); }
+  setText(banner, t("run.go"));
+  clearGo(banner);
 }
 
 /** Kad keputusan di atas permainan. `onDone` dipanggil bila pemain tekan Done. */

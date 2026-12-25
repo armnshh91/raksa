@@ -21,29 +21,35 @@ describe("SnapBuffer", () => {
 
 describe("Predictor", () => {
   /** Lari & lompat dengan server 20 tick/s, RTT bergoyang. Pulangkan jumlah tarikan yang nampak. */
-  function play(rtt: () => number) {
+  function play(rtt: () => number, dir: (now: number) => "l" | "r" | "" = (now) => (now > 400 && now < 2400 ? "r" : "")) {
     const srv = createTag(2, () => 0.9), cli = createTag(2, () => 0.9);
     for (const s of [srv, cli]) { s.f[1].x = 390; s.f[1].freezeMs = 1e9; s.it = 1; s.f[0].x = 110; }
-    const pred = new Predictor(), up: { at: number; j: boolean; r: boolean }[] = [], down: { at: number; x: number; y: number }[] = [];
-    let held = false, edge = false, tug = 0, tick = 50, upAt = 0, downAt = 0;
+    const pred = new Predictor(), up: { at: number; j: boolean; d: string }[] = [], down: { at: number; x: number; y: number }[] = [];
+    let held = "", edge = false, tug = 0, tick = 50, upAt = 0, downAt = 0;
     for (let now = 0; now < 4000; now += 16) {
-      while (up.length && up[0].at <= now) { const m = up.shift()!; held = m.r; edge ||= m.j; }
+      while (up.length && up[0].at <= now) { const m = up.shift()!; held = m.d; edge ||= m.j; }
       if (now >= tick) {
         tick += 50;
-        for (let k = 0; k < 3; k++) stepTag(srv, [{ ...NO_TAG_INPUT, right: held, jump: edge && !k }, NO_TAG_INPUT], PREDICT_STEP_MS);
+        for (let k = 0; k < 3; k++) stepTag(srv, [{ ...NO_TAG_INPUT, left: held === "l", right: held === "r", jump: edge && !k }, NO_TAG_INPUT], PREDICT_STEP_MS);
         edge = false;
         downAt = Math.max(downAt, now + rtt() / 2); down.push({ at: downAt, x: srv.f[0].x, y: srv.f[0].y });
       }
       const me = cli.f[0];
-      while (down.length && down[0].at <= now) { const d = down.shift()!, y = me.y; pred.reconcile(now, 125, d.x, d.y, me); if (now > 300) tug += Math.abs(me.y - y); }
-      const right = now > 400 && now < 2400, jump = now % 800 < 16 && now > 400;
-      upAt = Math.max(upAt, now + rtt() / 2); up.push({ at: upAt, j: jump, r: right });
-      stepTag(cli, [{ ...NO_TAG_INPUT, right, jump }, NO_TAG_INPUT], 16);
+      while (down.length && down[0].at <= now) { const s = down.shift()!, y = me.y; pred.reconcile(now, 125, s.x, s.y, me); if (now > 300) tug += Math.abs(me.y - y); }
+      const d = dir(now), jump = now % 800 < 16 && now > 400;
+      upAt = Math.max(upAt, now + rtt() / 2); up.push({ at: upAt, j: jump, d });
+      stepTag(cli, [{ ...NO_TAG_INPUT, left: d === "l", right: d === "r", jump }, NO_TAG_INPUT], 16);
       const dx = pred.step(16); me.x += dx; tug += Math.abs(dx);
       pred.record(now, me.x, me.y);
     }
     return { tug, gap: Math.abs(cli.f[0].x - srv.f[0].x) + Math.abs(cli.f[0].y - srv.f[0].y) };
   }
+
+  it("does not tug when reversing direction and falling off platforms", () => {
+    let k = 0;
+    const r = play(() => 80 + ((k++ * 29) % 50), (now) => (Math.floor(now / 450) % 2 ? "l" : "r"));
+    expect(r.tug).toBeLessThan(25); // 8 kali tukar arah dalam 4 saat
+  });
 
   it("does not tug the player while running and jumping on a jittery link", () => {
     let k = 0;

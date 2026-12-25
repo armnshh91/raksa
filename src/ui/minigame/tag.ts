@@ -11,7 +11,7 @@ import { sfx } from "../sound";
 import { drawSprite, loadImage, silhouette } from "../sprites";
 import { buildBackdrop, drawPlank, moodAt, PARALLAX, type Mood } from "../townArt";
 import { createFightControls } from "./controls";
-import { countdown, createShell, showResult } from "./shell";
+import { countdown, createShell, endCountdown, showResult } from "./shell";
 
 const INK = "#1E1B16";
 const FLOOR = 48;
@@ -72,7 +72,7 @@ export function playTag(o: { pet: PetState; hour: number; award: () => number | 
           pred.reconcile(now, lag(), sx, sy, pm);
         }
         for (const [type, by, x, y, to] of m.ev as [string, number, number, number, number][]) s.events.push({ type: type as "tag", by, x, y, to: to >= 0 ? to : undefined });
-        if (phase === "count") phase = "play";
+        if (phase === "count") { phase = "play"; endCountdown(banner); } // server mula dulu: jangan tinggalkan "1" di skrin
       } else if (m.t === "pvp_end") {
         s.over = true; s.loser = m.loser ?? null;
         forfeit = m.koBy === "forfeit"; youLeft = m.you === "left";

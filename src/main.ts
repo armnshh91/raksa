@@ -20,7 +20,20 @@ document.documentElement.lang = LANG; // pembaca skrin & sebutan ikut bahasa dip
 initSound();
 blockZoom();
 captureInstallPrompt();
-// PWA di phone lambat ambil versi baru: semak setiap kali app dibuka semula (autoUpdate muat semula bila ada).
+// PWA di phone lambat ambil versi baru: semak setiap kali app dibuka semula, kemudian muat semula sendiri.
+// Tunggu sehingga pemain di luar bandar/battle/training dan tidak menaip.
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller) { // pemasangan pertama tak perlu muat semula
+  let waiting = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (waiting) return;
+    waiting = true;
+    const timer = setInterval(() => {
+      if (document.querySelector(".runner, .overlay") || document.activeElement?.matches("input, textarea, select")) return;
+      clearInterval(timer);
+      location.reload();
+    }, 1000);
+  });
+}
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
 });

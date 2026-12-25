@@ -118,6 +118,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--splash); ou
   display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 10px 10px; }
 .runner .scene { position: absolute; top: 0; left: 0; image-rendering: pixelated; z-index: 0; }
 .runner > :not(.scene) { position: relative; z-index: 1; }
+.runner > .overlay { position: absolute; z-index: 10; } /* tutup seluruh skrin, bukan ruang baki di bawah HUD */
 .run-hud strong { font-family: var(--title); font-size: 11px; }
 .run-star { color: #E0A400; font-size: 16px; }
 .run-count { font-family: var(--title); font-size: 12px; min-width: 2ch; }
